@@ -1,1 +1,844 @@
 
+package app;
+
+import core.models.Comment;
+import core.models.Post;
+import core.models.User;
+import core.utils.InputValidator;
+import features.feed.FeedGenerator;
+import features.feed.FeedSorter;
+import features.posts_and_hashtags.CommentManager;
+import features.posts_and_hashtags.HashtagIndex;
+import features.posts_and_hashtags.PostManager;
+import features.posts_and_hashtags.PostStorage;
+import features.posts_and_hashtags.TrendingAnalyzer;
+import features.social_graph.FollowManager;
+import features.social_graph.GraphStorage;
+import features.social_graph.PathFinder;
+import features.social_graph.SocialGraph;
+import features.social_graph.SuggestionEngine;
+import features.user_management.UserManager;
+import features.user_management.UserStorage;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Scanner;
+
+public class MainMenu {
+    private final UserStorage userStorage;
+    private final UserManager userManager;
+    private final GraphStorage graphStorage;
+    private final SocialGraph socialGraph;
+    private final FollowManager followManager;
+    private final SuggestionEngine suggestionEngine;
+    private final PathFinder pathFinder;
+    private final PostStorage postStorage;
+    private final PostManager postManager;
+    private final CommentManager commentManager;
+    private final TrendingAnalyzer trendingAnalyzer;
+    private final FeedGenerator feedGenerator;
+    private final FeedSorter feedSorter;
+    private final SessionManager sessionManager;
+    private final Scanner scanner;
+    private boolean dataLoaded;
+    private boolean dirty;
+
+    public MainMenu() {
+        this(new UserStorage(), new GraphStorage(), new PostStorage(), new Scanner(System.in));
+    }
+
+    public MainMenu(UserStorage userStorage, GraphStorage graphStorage, PostStorage postStorage, Scanner scanner) {
+        this.userStorage = userStorage;
+        this.userManager = new UserManager(userStorage);
+        this.graphStorage = graphStorage;
+        this.socialGraph = graphStorage.getGraph();
+        this.followManager = new FollowManager(socialGraph);
+        this.suggestionEngine = new SuggestionEngine(socialGraph);
+        this.pathFinder = new PathFinder(socialGraph);
+        this.postStorage = postStorage;
+        this.postManager = new PostManager(postStorage);
+        this.commentManager = new CommentManager(postManager, postStorage);
+        this.trendingAnalyzer = new TrendingAnalyzer(postStorage);
+        this.feedSorter = new FeedSorter();
+        this.feedGenerator = new FeedGenerator(postStorage, socialGraph, feedSorter);
+        this.sessionManager = new SessionManager();
+        this.scanner = scanner;
+        this.dataLoaded = false;
+        this.dirty = false;
+    }
+
+    public static void main(String[] args) {
+        new MainMenu().start();
+    }
+
+    public void start() {
+        autoLoadData();
+
+        boolean running = true;
+        while (running) {
+            printHeader();
+            printMenu();
+            int choice = readMenuChoice();
+
+            switch (choice) {
+                case 1:
+                    loadSampleDemoData();
+                    break;
+                case 2:
+                    registerNewUser();
+                    break;
+                case 3:
+                    loginOrSelectUser();
+                    break;
+                case 4:
+                    viewCurrentUserProfile();
+                    break;
+                case 5:
+                    searchUser();
+                    break;
+                case 6:
+                    followUser();
+                    break;
+                case 7:
+                    unfollowUser();
+                    break;
+                case 8:
+                    createPost();
+                    break;
+                case 9:
+                    deletePost();
+                    break;
+                case 10:
+                    likePost();
+                    break;
+                case 11:
+                    commentOnPost();
+                    break;
+                case 12:
+                    searchPostsByHashtag();
+                    break;
+                case 13:
+                    viewTrendingHashtags();
+                    break;
+                case 14:
+                    viewFeedNewest();
+                    break;
+                case 15:
+                    viewFeedMostLiked();
+                    break;
+                case 16:
+                    showFriendSuggestions();
+                    break;
+                case 17:
+                    showShortestConnection();
+                    break;
+                case 18:
+                    displayAllUsers();
+                    break;
+                case 19:
+                    displayAllPosts();
+                    break;
+                case 20:
+                    saveData();
+                    break;
+                case 0:
+                    running = !handleExit();
+                    break;
+                default:
+                    System.out.println("Please choose a valid menu number.");
+            }
+        }
+    }
+
+    private void autoLoadData() {
+        if (dataLoaded) {
+            return;
+        }
+
+        int loadedUsers = 0;
+        int loadedPosts = 0;
+        int loadedFollows = 0;
+
+        try {
+            loadedUsers = userStorage.load();
+        } catch (IOException ex) {
+            System.out.println("Could not load users: " + ex.getMessage());
+        }
+
+        try {
+            loadedPosts = postStorage.load();
+        } catch (IOException ex) {
+            System.out.println("Could not load posts: " + ex.getMessage());
+        }
+
+        try {
+            loadedFollows = graphStorage.load();
+        } catch (IOException ex) {
+            System.out.println("Could not load follows: " + ex.getMessage());
+        }
+
+        synchronizeGraphUsers();
+        dataLoaded = true;
+        dirty = false;
+
+        System.out.println("Loaded data summary: " + loadedUsers + " users, "
+                + loadedPosts + " posts, " + loadedFollows + " follow relationships.");
+    }
+
+    private void printHeader() {
+        System.out.println();
+        System.out.println("===== " + AppConfig.APP_TITLE + " =====");
+        if (sessionManager.hasCurrentUser()) {
+            User currentUser = sessionManager.getCurrentUser();
+            System.out.println("Current user: " + formatUserSummary(currentUser));
+        } else {
+            System.out.println("Current user: none");
+        }
+    }
+
+    private void printMenu() {
+        System.out.println("1. Load Sample Demo Data");
+        System.out.println("2. Register New User");
+        System.out.println("3. Login / Select User");
+        System.out.println("4. View Current User Profile");
+        System.out.println("5. Search User");
+        System.out.println("6. Follow User");
+        System.out.println("7. Unfollow User");
+        System.out.println("8. Create Post");
+        System.out.println("9. Delete Post");
+        System.out.println("10. Like Post");
+        System.out.println("11. Comment on Post");
+        System.out.println("12. Search Posts by Hashtag");
+        System.out.println("13. View Trending Hashtags");
+        System.out.println("14. View Feed - Newest");
+        System.out.println("15. View Feed - Most Liked");
+        System.out.println("16. Friend Suggestions");
+        System.out.println("17. Shortest Connection Between Users");
+        System.out.println("18. Display All Users");
+        System.out.println("19. Display All Posts");
+        System.out.println("20. Save Data");
+        System.out.println("0. Exit");
+    }
+
+    private void loadSampleDemoData() {
+        if (hasAnyData() && !confirm("Load demo data and replace current in-memory data?")) {
+            System.out.println("Sample demo data load cancelled.");
+            return;
+        }
+
+        clearAllData();
+
+        Map<String, User> usersByUsername = new LinkedHashMap<>();
+        usersByUsername.put("yasser", createSampleUser("yasser", "Yasser Haddad",
+                "Backend integration and demo owner"));
+        usersByUsername.put("lina", createSampleUser("lina", "Lina Saab",
+                "Loves clean APIs and #backend design"));
+        usersByUsername.put("omar", createSampleUser("omar", "Omar Fares",
+                "Graphs, BFS, and connectivity fan"));
+        usersByUsername.put("maya", createSampleUser("maya", "Maya Nader",
+                "Posts about #ads and #algorithms"));
+        usersByUsername.put("karim", createSampleUser("karim", "Karim Issa",
+                "Exploring feeds, hashtags, and sorting"));
+
+        createFollow(usersByUsername, "yasser", "lina");
+        createFollow(usersByUsername, "yasser", "omar");
+        createFollow(usersByUsername, "lina", "maya");
+        createFollow(usersByUsername, "lina", "karim");
+        createFollow(usersByUsername, "omar", "maya");
+        createFollow(usersByUsername, "maya", "karim");
+        createFollow(usersByUsername, "karim", "yasser");
+
+        Post post1 = createSamplePost(usersByUsername, "yasser",
+                "Building the console app for our #cpp-inspired #ads backend demo.");
+        Post post2 = createSamplePost(usersByUsername, "lina",
+                "Today I connected file storage with the #backend and #java modules.");
+        Post post3 = createSamplePost(usersByUsername, "omar",
+                "A BFS path makes shortest connection queries easy. #graphs #algorithms");
+        Post post4 = createSamplePost(usersByUsername, "maya",
+                "Trending hashtags are great for the #demo and #graphs walkthrough.");
+        Post post5 = createSamplePost(usersByUsername, "karim",
+                "Sorting the feed by likes versus time shows different insights. #feed #backend");
+
+        likeSamplePost(post1, usersByUsername, "lina");
+        likeSamplePost(post1, usersByUsername, "omar");
+        likeSamplePost(post2, usersByUsername, "yasser");
+        likeSamplePost(post2, usersByUsername, "maya");
+        likeSamplePost(post3, usersByUsername, "yasser");
+        likeSamplePost(post4, usersByUsername, "lina");
+        likeSamplePost(post4, usersByUsername, "karim");
+        likeSamplePost(post5, usersByUsername, "maya");
+
+        addSampleComment(post1, usersByUsername, "lina", "Nice use of hashtags for the presentation.");
+        addSampleComment(post3, usersByUsername, "maya", "This is perfect for the BFS demo step.");
+        addSampleComment(post4, usersByUsername, "yasser", "We can show this in trending hashtags.");
+
+        sessionManager.login(usersByUsername.get("yasser"));
+        dirty = true;
+
+        System.out.println("Sample demo data loaded: " + userStorage.size() + " users, "
+                + postStorage.size() + " posts, " + socialGraph.getFollowCount() + " follows.");
+    }
+
+    private void registerNewUser() {
+        String username = readRequiredLine("Username: ");
+        String name = readRequiredLine("Name: ");
+        String bio = readLine("Bio: ");
+
+        UserManager.UserOperationResult result = userManager.createUser(username, name, bio);
+        System.out.println(result.getMessage());
+
+        if (!result.isSuccess() || result.getUser() == null) {
+            return;
+        }
+
+        followManager.registerUser(result.getUser().getId());
+        sessionManager.login(result.getUser());
+        dirty = true;
+
+        System.out.println("Logged in as " + result.getUser().getUsername() + ".");
+    }
+
+    private void loginOrSelectUser() {
+        List<User> users = sortedUsers();
+        if (users.isEmpty()) {
+            System.out.println("No users found. Register a user or load sample data first.");
+            return;
+        }
+
+        displayAllUsers();
+        String query = readRequiredLine("Enter username or user ID: ");
+        User user = findUser(query);
+        if (user == null) {
+            System.out.println("User not found.");
+            return;
+        }
+
+        sessionManager.login(user);
+        System.out.println("Logged in as " + formatUserSummary(user) + ".");
+    }
+
+    private void viewCurrentUserProfile() {
+        User currentUser = requireLoggedInUser();
+        if (currentUser == null) {
+            return;
+        }
+        printUserProfile(currentUser);
+    }
+
+    private void searchUser() {
+        if (userStorage.size() == 0) {
+            System.out.println("No users available.");
+            return;
+        }
+
+        String query = readRequiredLine("Search by username or user ID: ");
+        User user = findUser(query);
+        if (user == null) {
+            System.out.println("User not found.");
+            return;
+        }
+        printUserProfile(user);
+    }
+
+    private void followUser() {
+        User currentUser = requireLoggedInUser();
+        if (currentUser == null) {
+            return;
+        }
+
+        String query = readRequiredLine("Follow username or user ID: ");
+        User targetUser = findUser(query);
+        if (targetUser == null) {
+            System.out.println("Target user not found.");
+            return;
+        }
+
+        FollowManager.FollowOperationResult result =
+                followManager.followUser(currentUser.getId(), targetUser.getId());
+        System.out.println(result.getMessage());
+        if (result.isSuccess()) {
+            dirty = true;
+        }
+    }
+
+    private void unfollowUser() {
+        User currentUser = requireLoggedInUser();
+        if (currentUser == null) {
+            return;
+        }
+
+        String query = readRequiredLine("Unfollow username or user ID: ");
+        User targetUser = findUser(query);
+        if (targetUser == null) {
+            System.out.println("Target user not found.");
+            return;
+        }
+
+        FollowManager.FollowOperationResult result =
+                followManager.unfollowUser(currentUser.getId(), targetUser.getId());
+        System.out.println(result.getMessage());
+        if (result.isSuccess()) {
+            dirty = true;
+        }
+    }
+
+    private void createPost() {
+        User currentUser = requireLoggedInUser();
+        if (currentUser == null) {
+            return;
+        }
+
+        String content = readRequiredLine("Post content: ");
+        PostManager.PostOperationResult result = postManager.createPost(currentUser.getId(), content);
+        System.out.println(result.getMessage());
+        if (result.isSuccess()) {
+            dirty = true;
+        }
+    }
+
+    private void deletePost() {
+        User currentUser = requireLoggedInUser();
+        if (currentUser == null) {
+            return;
+        }
+
+        List<Post> ownPosts = postStorage.getPostsByUserId(currentUser.getId());
+        if (ownPosts.isEmpty()) {
+            System.out.println("You do not have any posts to delete.");
+            return;
+        }
+
+        printPosts("Your posts", feedSorter.sortByNewest(ownPosts, ownPosts.size()));
+        String postId = readRequiredLine("Post ID to delete: ");
+        Post post = postStorage.getPostById(postId);
+        if (post == null) {
+            System.out.println("Post not found.");
+            return;
+        }
+        if (!currentUser.getId().equals(post.getUserId())) {
+            System.out.println("You can only delete your own posts.");
+            return;
+        }
+
+        PostManager.PostOperationResult result = postManager.deletePost(postId);
+        System.out.println(result.getMessage());
+        if (result.isSuccess()) {
+            dirty = true;
+        }
+    }
+
+    private void likePost() {
+        User currentUser = requireLoggedInUser();
+        if (currentUser == null) {
+            return;
+        }
+
+        if (postStorage.size() == 0) {
+            System.out.println("No posts available.");
+            return;
+        }
+
+        printPosts("All posts", feedSorter.sortByNewest(postStorage.getAllPosts(), postStorage.size()));
+        String postId = readRequiredLine("Post ID to like: ");
+        PostManager.PostOperationResult result = postManager.likePost(postId, currentUser.getId());
+        System.out.println(result.getMessage());
+        if (result.isSuccess()) {
+            dirty = true;
+        }
+    }
+
+    private void commentOnPost() {
+        User currentUser = requireLoggedInUser();
+        if (currentUser == null) {
+            return;
+        }
+
+        if (postStorage.size() == 0) {
+            System.out.println("No posts available.");
+            return;
+        }
+
+        printPosts("All posts", feedSorter.sortByNewest(postStorage.getAllPosts(), postStorage.size()));
+        String postId = readRequiredLine("Post ID to comment on: ");
+        String content = readRequiredLine("Comment: ");
+
+        PostManager.PostOperationResult result = commentManager.addComment(postId, currentUser.getId(), content);
+        System.out.println(result.getMessage());
+        if (result.isSuccess()) {
+            dirty = true;
+        }
+    }
+
+    private void searchPostsByHashtag() {
+        if (postStorage.size() == 0) {
+            System.out.println("No posts available.");
+            return;
+        }
+
+        String hashtag = readRequiredLine("Hashtag: ");
+        String normalizedHashtag = HashtagIndex.normalizeHashtag(hashtag);
+        List<Post> posts = postManager.searchByHashtag(hashtag);
+        printPosts("Posts for " + normalizedHashtag, feedSorter.sortByNewest(posts, posts.size()));
+    }
+
+    private void viewTrendingHashtags() {
+        List<TrendingAnalyzer.HashtagTrend> trends =
+                trendingAnalyzer.getTrendingHashtags(AppConfig.DEFAULT_TRENDING_LIMIT);
+        if (trends.isEmpty()) {
+            System.out.println("No hashtags found.");
+            return;
+        }
+
+        System.out.println("Trending hashtags:");
+        int rank = 1;
+        for (TrendingAnalyzer.HashtagTrend trend : trends) {
+            System.out.println(rank + ". " + trend.getHashtag() + " - " + trend.getPostCount() + " posts");
+            rank++;
+        }
+    }
+
+    private void viewFeedNewest() {
+        User currentUser = requireLoggedInUser();
+        if (currentUser == null) {
+            return;
+        }
+
+        List<Post> feed = feedGenerator.generateNewestFeed(currentUser.getId(), AppConfig.DEFAULT_FEED_LIMIT);
+        printPosts("Feed sorted by newest", feed);
+    }
+
+    private void viewFeedMostLiked() {
+        User currentUser = requireLoggedInUser();
+        if (currentUser == null) {
+            return;
+        }
+
+        List<Post> feed = feedGenerator.generateMostLikedFeed(currentUser.getId(), AppConfig.DEFAULT_FEED_LIMIT);
+        printPosts("Feed sorted by most liked", feed);
+    }
+
+    private void showFriendSuggestions() {
+        User currentUser = requireLoggedInUser();
+        if (currentUser == null) {
+            return;
+        }
+
+        List<String> suggestionIds = suggestionEngine.suggestUsersToFollow(
+                currentUser.getId(), AppConfig.DEFAULT_SUGGESTION_LIMIT);
+        if (suggestionIds.isEmpty()) {
+            System.out.println("No friend suggestions found right now.");
+            return;
+        }
+
+        System.out.println("Friend suggestions:");
+        for (String suggestionId : suggestionIds) {
+            System.out.println("- " + formatUserById(suggestionId));
+        }
+    }
+
+    private void showShortestConnection() {
+        if (userStorage.size() == 0) {
+            System.out.println("No users available.");
+            return;
+        }
+
+        String startInput = readLine("Start username/user ID (leave blank for current user): ");
+        User startUser = InputValidator.isBlank(startInput) ? requireLoggedInUser() : findUser(startInput);
+        if (startUser == null) {
+            System.out.println("Start user not found.");
+            return;
+        }
+
+        String targetInput = readRequiredLine("Target username or user ID: ");
+        User targetUser = findUser(targetInput);
+        if (targetUser == null) {
+            System.out.println("Target user not found.");
+            return;
+        }
+
+        List<String> path = pathFinder.findShortestConnection(startUser.getId(), targetUser.getId());
+        if (path.isEmpty()) {
+            System.out.println("No connection found between those users.");
+            return;
+        }
+
+        List<String> labels = new ArrayList<>();
+        for (String userId : path) {
+            labels.add(formatUserById(userId));
+        }
+
+        System.out.println("Shortest connection:");
+        System.out.println(String.join(" -> ", labels));
+        System.out.println("Distance: " + (path.size() - 1));
+    }
+
+    private void displayAllUsers() {
+        List<User> users = sortedUsers();
+        if (users.isEmpty()) {
+            System.out.println("No users available.");
+            return;
+        }
+
+        System.out.println("All users:");
+        for (User user : users) {
+            int postCount = postStorage.getPostsByUserId(user.getId()).size();
+            int followerCount = socialGraph.getFollowers(user.getId()).size();
+            int followingCount = socialGraph.getFollowing(user.getId()).size();
+            System.out.println("- " + formatUserSummary(user)
+                    + " | posts: " + postCount
+                    + " | followers: " + followerCount
+                    + " | following: " + followingCount);
+        }
+    }
+
+    private void displayAllPosts() {
+        List<Post> posts = feedSorter.sortByNewest(postStorage.getAllPosts(), postStorage.size());
+        printPosts("All posts", posts);
+    }
+
+    private void saveData() {
+        try {
+            int savedUsers = userStorage.save();
+            int savedPosts = postStorage.save();
+            int savedFollows = graphStorage.save();
+            dirty = false;
+            System.out.println("Saved " + savedUsers + " users, " + savedPosts
+                    + " posts, and " + savedFollows + " follow relationships.");
+        } catch (IOException ex) {
+            System.out.println("Save failed: " + ex.getMessage());
+        }
+    }
+
+    private boolean handleExit() {
+        if (dirty && confirm("Save data before exiting?")) {
+            saveData();
+        }
+        System.out.println("Exiting ConnectHub.");
+        return true;
+    }
+
+    private void printUserProfile(User user) {
+        List<String> followerIds = socialGraph.getFollowers(user.getId());
+        List<String> followingIds = socialGraph.getFollowing(user.getId());
+        List<Post> userPosts = feedSorter.sortByNewest(postStorage.getPostsByUserId(user.getId()),
+                postStorage.getPostsByUserId(user.getId()).size());
+
+        System.out.println("User profile:");
+        System.out.println("ID: " + user.getId());
+        System.out.println("Username: @" + user.getUsername());
+        System.out.println("Name: " + user.getName());
+        System.out.println("Bio: " + user.getBio());
+        System.out.println("Followers: " + followerIds.size() + formatUserListSuffix(followerIds));
+        System.out.println("Following: " + followingIds.size() + formatUserListSuffix(followingIds));
+        System.out.println("Posts: " + userPosts.size());
+
+        if (userPosts.isEmpty()) {
+            System.out.println("Recent posts: none");
+            return;
+        }
+
+        System.out.println("Recent posts:");
+        for (Post post : userPosts) {
+            System.out.println("- " + post.getId() + " | likes " + post.getLikeCount()
+                    + " | " + post.getContent());
+        }
+    }
+
+    private void printPosts(String title, List<Post> posts) {
+        if (posts.isEmpty()) {
+            System.out.println(title + ": none");
+            return;
+        }
+
+        System.out.println(title + ":");
+        for (Post post : posts) {
+            System.out.println("- " + post.getId()
+                    + " | " + formatUserById(post.getUserId())
+                    + " | likes " + post.getLikeCount()
+                    + " | " + post.getCreatedAt()
+                    + " | " + post.getContent());
+            for (Comment comment : post.getComments()) {
+                System.out.println("  comment " + comment.getId()
+                        + " by " + formatUserById(comment.getUserId())
+                        + ": " + comment.getContent());
+            }
+        }
+    }
+
+    private void synchronizeGraphUsers() {
+        for (User user : userStorage.getAllUsers()) {
+            followManager.registerUser(user.getId());
+        }
+    }
+
+    private void clearAllData() {
+        userStorage.clear();
+        postStorage.clear();
+        socialGraph.clear();
+        sessionManager.logout();
+        dataLoaded = true;
+        dirty = false;
+    }
+
+    private User createSampleUser(String username, String name, String bio) {
+        UserManager.UserOperationResult result = userManager.createUser(username, name, bio);
+        if (!result.isSuccess() || result.getUser() == null) {
+            throw new IllegalStateException("Failed to create sample user " + username + ": " + result.getMessage());
+        }
+        followManager.registerUser(result.getUser().getId());
+        return result.getUser();
+    }
+
+    private void createFollow(Map<String, User> usersByUsername, String followerUsername, String followeeUsername) {
+        User follower = usersByUsername.get(followerUsername);
+        User followee = usersByUsername.get(followeeUsername);
+        if (follower == null || followee == null) {
+            throw new IllegalStateException("Missing sample users for follow relationship.");
+        }
+
+        FollowManager.FollowOperationResult result = followManager.followUser(follower.getId(), followee.getId());
+        if (!result.isSuccess()) {
+            throw new IllegalStateException("Failed sample follow: " + result.getMessage());
+        }
+    }
+
+    private Post createSamplePost(Map<String, User> usersByUsername, String authorUsername, String content) {
+        User author = usersByUsername.get(authorUsername);
+        if (author == null) {
+            throw new IllegalStateException("Missing sample author " + authorUsername);
+        }
+
+        PostManager.PostOperationResult result = postManager.createPost(author.getId(), content);
+        if (!result.isSuccess() || result.getPost() == null) {
+            throw new IllegalStateException("Failed to create sample post for " + authorUsername);
+        }
+        return result.getPost();
+    }
+
+    private void likeSamplePost(Post post, Map<String, User> usersByUsername, String username) {
+        User user = usersByUsername.get(username);
+        if (post == null || user == null) {
+            throw new IllegalStateException("Invalid sample like setup.");
+        }
+
+        PostManager.PostOperationResult result = postManager.likePost(post.getId(), user.getId());
+        if (!result.isSuccess()) {
+            throw new IllegalStateException("Failed sample like: " + result.getMessage());
+        }
+    }
+
+    private void addSampleComment(Post post, Map<String, User> usersByUsername, String username, String content) {
+        User user = usersByUsername.get(username);
+        if (post == null || user == null) {
+            throw new IllegalStateException("Invalid sample comment setup.");
+        }
+
+        PostManager.PostOperationResult result = commentManager.addComment(post.getId(), user.getId(), content);
+        if (!result.isSuccess()) {
+            throw new IllegalStateException("Failed sample comment: " + result.getMessage());
+        }
+    }
+
+    private boolean hasAnyData() {
+        return userStorage.size() > 0 || postStorage.size() > 0 || socialGraph.getUserCount() > 0;
+    }
+
+    private User requireLoggedInUser() {
+        if (sessionManager.hasCurrentUser()) {
+            return sessionManager.getCurrentUser();
+        }
+
+        System.out.println("Please login or select a user first.");
+        return null;
+    }
+
+    private User findUser(String query) {
+        if (InputValidator.isBlank(query)) {
+            return null;
+        }
+
+        UserManager.UserOperationResult usernameResult = userManager.searchByUsername(query);
+        if (usernameResult.isSuccess()) {
+            return usernameResult.getUser();
+        }
+
+        UserManager.UserOperationResult idResult = userManager.searchById(query);
+        return idResult.isSuccess() ? idResult.getUser() : null;
+    }
+
+    private List<User> sortedUsers() {
+        List<User> users = new ArrayList<>(userManager.getAllUsers());
+        users.sort(Comparator.comparing(User::getUsername, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(User::getId));
+        return users;
+    }
+
+    private String formatUserSummary(User user) {
+        return user.getName() + " (@" + user.getUsername() + ", " + user.getId() + ")";
+    }
+
+    private String formatUserById(String userId) {
+        User user = userStorage.getUserById(userId);
+        if (user == null) {
+            return userId;
+        }
+        return user.getName() + " (@" + user.getUsername() + ")";
+    }
+
+    private String formatUserListSuffix(List<String> userIds) {
+        if (userIds.isEmpty()) {
+            return "";
+        }
+
+        List<String> names = new ArrayList<>();
+        for (String userId : userIds) {
+            names.add(formatUserById(userId));
+        }
+        return " -> " + String.join(", ", names);
+    }
+
+    private int readMenuChoice() {
+        while (true) {
+            String rawChoice = readLine("Choose option: ");
+            if (InputValidator.isIntInRange(rawChoice, AppConfig.MENU_MIN_OPTION, AppConfig.MENU_MAX_OPTION)) {
+                return InputValidator.tryParseInt(rawChoice);
+            }
+            System.out.println("Please enter a number from 0 to 20.");
+        }
+    }
+
+    private boolean confirm(String prompt) {
+        while (true) {
+            String answer = readLine(prompt + " (y/n): ");
+            if (answer.equalsIgnoreCase("y") || answer.equalsIgnoreCase("yes")) {
+                return true;
+            }
+            if (answer.equalsIgnoreCase("n") || answer.equalsIgnoreCase("no")) {
+                return false;
+            }
+            System.out.println("Please answer with y or n.");
+        }
+    }
+
+    private String readRequiredLine(String prompt) {
+        while (true) {
+            String value = readLine(prompt);
+            if (!InputValidator.isBlank(value)) {
+                return value.trim();
+            }
+            System.out.println("Input cannot be empty.");
+        }
+    }
+
+    private String readLine(String prompt) {
+        System.out.print(prompt);
+        if (!scanner.hasNextLine()) {
+            return "";
+        }
+        return scanner.nextLine().trim();
+    }
+}

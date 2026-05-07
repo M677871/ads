@@ -1,16 +1,15 @@
-
 package features.posts_and_hashtags;
 
 import core.models.Post;
-
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
 public class TrendingAnalyzer {
+
     public static final class HashtagTrend {
+
         private final String hashtag;
         private final int postCount;
 

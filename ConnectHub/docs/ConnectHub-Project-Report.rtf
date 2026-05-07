@@ -1,0 +1,262 @@
+{\rtf1\ansi\deff0
+{\fonttbl{\f0 Calibri;}{\f1 Courier New;}}
+\fs24
+\b ConnectHub Project Report\b0\par
+\par
+\b 1. Project Definition\b0\par
+ConnectHub is a backend-only social networking application built for an Advanced Data Structures course project. It simulates the core behavior of modern social media platforms such as Facebook and X (formerly Twitter), but in a simplified academic form that focuses on data structures, algorithms, and console interaction rather than UI design.\par
+\par
+The idea is not to compete with Facebook or X as a real-world platform. Instead, the goal is to model the main backend operations behind a social network:\par
+\par
+\tab - user registration and profile management\par
+\tab - follow and unfollow relationships\par
+\tab - creating and deleting posts\par
+\tab - liking posts and adding comments\par
+\tab - searching by hashtag\par
+\tab - viewing trending hashtags\par
+\tab - generating feeds\par
+\tab - suggesting connections\par
+\tab - finding the shortest connection between users\par
+\par
+\b Is It a New App or Similar to Existing Apps?\b0\par
+ConnectHub is a new educational application, but it is inspired by the behavior of existing social media systems.\par
+\par
+Similarities:\par
+\tab - Like Facebook, users can connect with other users and interact through posts.\par
+\tab - Like X, users can publish short text posts and use hashtags.\par
+\tab - Like Instagram and Facebook, users can like posts and comment on them.\par
+\par
+Differences:\par
+\tab - ConnectHub is console-based, not web-based or mobile-based.\par
+\tab - It is designed for demonstrating data structures and algorithms, not for real production use.\par
+\tab - It stores and loads data from simple text files instead of using a database.\par
+\tab - It focuses on explaining why certain data structures were chosen.\par
+\par
+So, ConnectHub is best described as a small social media backend simulator inspired by Facebook and X, created for academic learning.\par
+\par
+\b 2. Project Goals\b0\par
+\tab - to apply advanced data structures in a realistic problem\par
+\tab - to connect multiple features into one complete backend system\par
+\tab - to build a working console application that can be demonstrated live\par
+\tab - to show how graph traversal, hashing, indexing, and sorting solve social media problems\par
+\par
+\b 3. Main System Modules\b0\par
+\tab - User Management\par
+\tab - Posts and Hashtags\par
+\tab - Social Graph\par
+\tab - Feed Generation\par
+\tab - App Integration and Menu\par
+\tab - File Persistence\par
+\par
+\b 4. Data Structures Used\b0\par
+This section explains which data structures were used, what alternatives existed, why they were not selected, and what each chosen structure does in the system.\par
+\par
+\b 4.1 Users: HashMap / Map and ArrayList\b0\par
+Used:\par
+\tab - Map<String, User> usersById\par
+\tab - Map<String, User> usersByUsername\par
+\tab - List<User> users\par
+\par
+Why chosen:\par
+\tab - HashMap gives average O(1) insertion and lookup.\par
+\tab - It is ideal for frequent user searches by ID and username.\par
+\tab - The list helps display all users easily.\par
+\par
+Why not only ArrayList?\par
+\tab - Searching would require O(n) scanning every time.\par
+\par
+Why not TreeMap?\par
+\tab - TreeMap gives O(log n) lookup and keeps sorting, but sorting is not the main need here.\par
+\par
+Functionality supported:\par
+\tab - register user\par
+\tab - search by ID\par
+\tab - search by username\par
+\tab - display all users\par
+\par
+\b 4.2 Posts: HashMap and Map<String, List<Post>>\b0\par
+Used:\par
+\tab - Map<String, Post> postsById\par
+\tab - Map<String, List<Post>> postsByUserId\par
+\par
+Why chosen:\par
+\tab - direct access to a post by ID\par
+\tab - easy grouping of posts by author\par
+\tab - helpful for profile views and feeds\par
+\par
+Why not one large list?\par
+\tab - searching by post ID or user would require scanning all posts.\par
+\par
+Functionality supported:\par
+\tab - create post\par
+\tab - delete post\par
+\tab - view posts by user\par
+\tab - generate feed\par
+\par
+\b 4.3 Social Graph: Adjacency List\b0\par
+Used:\par
+\tab - Map<String, Set<String>> adjacencyList\par
+\par
+Why chosen:\par
+\tab - efficient for sparse social graphs\par
+\tab - easy to add and remove follow edges\par
+\tab - works naturally with BFS\par
+\par
+Why not adjacency matrix?\par
+\tab - it requires O(V^2) space and wastes memory for sparse graphs.\par
+\par
+Why not edge list only?\par
+\tab - follow lookup would require scanning all edges.\par
+\par
+Functionality supported:\par
+\tab - follow user\par
+\tab - unfollow user\par
+\tab - get followers and following\par
+\tab - suggestions\par
+\tab - shortest connection\par
+\par
+\b 4.4 Queue for BFS\b0\par
+Used:\par
+\tab - Queue<String> in graph traversal\par
+\par
+Why chosen:\par
+\tab - BFS explores the graph level by level\par
+\tab - it guarantees the shortest path in an unweighted graph\par
+\par
+Why not DFS?\par
+\tab - DFS does not guarantee shortest path.\par
+\par
+Functionality supported:\par
+\tab - shortest connection between users\par
+\tab - friend suggestion logic\par
+\par
+\b 4.5 Hashtag Index: Map<String, List<String>>\b0\par
+Used:\par
+\tab - Map<String, List<String>> postsByHashtag\par
+\par
+Why chosen:\par
+\tab - direct hashtag lookup\par
+\tab - avoids scanning all posts every time\par
+\tab - supports trending analysis\par
+\par
+Why not scan all posts for every search?\par
+\tab - it is slower and less scalable.\par
+\par
+Functionality supported:\par
+\tab - hashtag search\par
+\tab - trending hashtags\par
+\par
+\b 4.6 Likes: Set<String>\b0\par
+Why chosen:\par
+\tab - prevents duplicate likes\par
+\tab - allows fast membership checks\par
+\par
+Why not List?\par
+\tab - a list could allow duplicate likes unless extra checks are added.\par
+\par
+Functionality supported:\par
+\tab - like post\par
+\tab - accurate like counting\par
+\par
+\b 4.7 Comments: ArrayList<Comment>\b0\par
+Why chosen:\par
+\tab - simple append operation\par
+\tab - preserves insertion order\par
+\tab - easy to print in the console\par
+\par
+\b 4.8 Sorting\b0\par
+Why chosen:\par
+\tab - supports feed by newest\par
+\tab - supports feed by most liked\par
+\tab - supports trending hashtag ranking\par
+\par
+Why not priority queue?\par
+\tab - this project often needs fully sorted snapshots for display, not just repeated extraction of one maximum item.\par
+\par
+\b 5. Main Functionalities of the System\b0\par
+\tab - user registration\par
+\tab - login and session handling\par
+\tab - profile viewing\par
+\tab - user search\par
+\tab - follow and unfollow\par
+\tab - post creation and deletion\par
+\tab - likes and comments\par
+\tab - hashtag search\par
+\tab - trending hashtags\par
+\tab - feed by newest posts\par
+\tab - feed by most-liked posts\par
+\tab - friend suggestions\par
+\tab - shortest connection using BFS\par
+\tab - displaying all users and posts\par
+\tab - file save and load\par
+\tab - sample demo data generation\par
+\par
+\b 6. Menu Options and What Each One Does\b0\par
+1. Load Sample Demo Data\par
+Creates ready-made users, follow relationships, posts, likes, comments, and hashtags for quick demonstration.\par
+\par
+2. Register New User\par
+Creates a new user profile and stores it in user storage and the social graph.\par
+\par
+3. Login / Select User\par
+Sets the active session user for actions such as posting, following, liking, and commenting.\par
+\par
+4. View Current User Profile\par
+Displays the logged-in user's profile details and recent posts.\par
+\par
+5. Search User\par
+Searches for a user by username or ID and displays that user's information.\par
+\par
+6. Follow User\par
+Adds a directed follow edge from the current user to another user.\par
+\par
+7. Unfollow User\par
+Removes the directed follow edge from the current user to another user.\par
+\par
+8. Create Post\par
+Creates a post for the current user and indexes its hashtags.\par
+\par
+9. Delete Post\par
+Deletes one of the current user's posts and removes it from the hashtag index.\par
+\par
+10. Like Post\par
+Adds the current user to the set of users who liked a post.\par
+\par
+11. Comment on Post\par
+Adds a new comment to the selected post.\par
+\par
+12. Search Posts by Hashtag\par
+Finds all posts containing a specific hashtag using the hashtag index.\par
+\par
+13. View Trending Hashtags\par
+Ranks hashtags by how many posts contain them.\par
+\par
+14. View Feed - Newest\par
+Shows visible posts sorted by newest first.\par
+\par
+15. View Feed - Most Liked\par
+Shows visible posts sorted by like count.\par
+\par
+16. Friend Suggestions\par
+Suggests users to follow based on the social graph.\par
+\par
+17. Shortest Connection Between Users\par
+Uses BFS to show the shortest follow path between two users.\par
+\par
+18. Display All Users\par
+Prints all users with summary statistics.\par
+\par
+19. Display All Posts\par
+Prints all posts with likes, timestamps, and comments.\par
+\par
+20. Save Data\par
+Writes users, posts, hashtags, and follows to text files.\par
+\par
+0. Exit\par
+Closes the program and can save first if needed.\par
+\par
+\b 7. Conclusion\b0\par
+ConnectHub is a simplified social media backend inspired by Facebook and X. It demonstrates how advanced data structures can be applied in a meaningful application. The project uses hash-based storage for fast lookup, an adjacency-list graph for follow relationships, queues for BFS, a hashtag index for search, sets for like tracking, and sorting for feed and trending behavior.\par
+\par
+These choices were made because they offer the best balance between efficiency, clarity, and ease of explanation for an academic console project. The final system is functional, easy to demonstrate, and strongly connected to the theory of data structures.\par
+}
