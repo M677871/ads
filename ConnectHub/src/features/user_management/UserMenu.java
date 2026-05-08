@@ -120,9 +120,20 @@ public class UserMenu {
 
     private void createUser() {
         String username = readLine("Username: ");
+        if (storage.containsUsername(username)) {
+            System.out.println("Username '" + username.trim()
+                    + "' is already registered. Choose another username.");
+            return;
+        }
         String name = readLine("Name: ");
         String bio = readLine("Bio: ");
-        System.out.println(userManager.createUser(username, name, bio).getMessage());
+        String password = readLine("Password: ");
+        String confirmPassword = readLine("Confirm password: ");
+        if (!password.equals(confirmPassword)) {
+            System.out.println("Passwords do not match.");
+            return;
+        }
+        System.out.println(userManager.createUser(username, name, bio, password).getMessage());
     }
 
     private void deleteUser() {
@@ -183,11 +194,18 @@ public class UserMenu {
             UserStorage storage = new UserStorage(tempFile);
             UserManager manager = new UserManager(storage);
 
-            User first = requireUser(manager.createUser("alice", "Alice Ahmed", "Graph explorer"), "create first user");
-            User second = requireUser(manager.createUser("bob_2", "Bob Nassar", "Posts about Java"), "create second user");
+            User first = requireUser(manager.createUser("alice", "Alice Ahmed", "Graph explorer", "Strong!2026A"),
+                    "create first user");
+            User second = requireUser(manager.createUser("bob_2", "Bob Nassar", "Posts about Java", "Strong!2026B"),
+                    "create second user");
 
-            require(manager.createUser("ALICE", "Other Alice", "").getStatus()
+            require(manager.createUser("ALICE", "Other Alice", "", "Other!2026").getStatus()
                     == UserManager.UserStatus.DUPLICATE_USERNAME, "reject duplicate username case-insensitively");
+            require(manager.createUser("weakuser", "Weak User", "", "123").getStatus()
+                    == UserManager.UserStatus.WEAK_PASSWORD, "reject weak password");
+            require(manager.authenticate("alice", "wrong").getStatus()
+                    == UserManager.UserStatus.AUTHENTICATION_FAILED, "reject wrong password");
+            require(manager.authenticate("alice", "Strong!2026A").isSuccess(), "accept correct password");
             require(manager.searchById(first.getId()).getUser().equals(first), "search user by ID");
             require(manager.searchByUsername("BOB_2").getUser().equals(second), "search username case-insensitively");
 
@@ -207,6 +225,9 @@ public class UserMenu {
             int loaded = loadedStorage.load();
             require(saved == 1 && loaded == 1, "persistence counts");
             require(loadedStorage.getUserByUsername("bobby") != null, "persist username index");
+            require(loadedStorage.getUserByUsername("bobby").hasPasswordHash(), "persist password hash");
+            require(!loadedStorage.getUserByUsername("bobby").getPasswordHash().contains("Strong!2026B"),
+                    "do not persist plaintext password");
 
             System.out.println("User management self-test passed.");
         } catch (IOException ex) {

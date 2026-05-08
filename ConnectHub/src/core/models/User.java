@@ -8,12 +8,18 @@ public class User {
     private String username;
     private String name;
     private String bio;
+    private String passwordHash;
 
     public User(String id, String username, String name, String bio) {
+        this(id, username, name, bio, "");
+    }
+
+    public User(String id, String username, String name, String bio, String passwordHash) {
         this.id = requireText(id, "id");
         this.username = requireText(username, "username");
         this.name = requireText(name, "name");
         this.bio = normalizeNullableText(bio);
+        this.passwordHash = normalizeNullableText(passwordHash);
     }
 
     public String getId() {
@@ -42,6 +48,18 @@ public class User {
 
     public void setBio(String bio) {
         this.bio = normalizeNullableText(bio);
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = normalizeNullableText(passwordHash);
+    }
+
+    public boolean hasPasswordHash() {
+        return !passwordHash.isEmpty();
     }
 
     @Override

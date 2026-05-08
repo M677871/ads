@@ -1,127 +1,68 @@
-
 # ConnectHub Backend
 
-ConnectHub is a backend-only social media simulator for an advanced data structures course project. The system supports user registration, follow relationships, post creation, hashtags, likes, comments, feed generation, friend suggestions, and shortest-connection queries between users.
+ConnectHub is a Java console-based social media backend simulator for a data structures course project. It demonstrates user accounts, secure login, follow relationships, posts, comments, hashtags, feeds, friend suggestions, shortest connection search with BFS, and text-file persistence.
 
-This repository is implemented in Java, so the application entry point is `src/app/ConnectHubApp.java`.
+The application entry point is `src/app/ConnectHubApp.java`.
 
-## Project Idea
+## Main Features
 
-The project models a small social platform where:
+- Register users with unique usernames and strong passwords.
+- Login with username/user ID and password.
+- Logout from the active session.
+- Follow and unfollow users through a directed social graph.
+- Create posts, delete your own posts, like posts, and comment on posts.
+- Search posts by hashtag and view trending hashtags.
+- View feeds sorted by newest or most liked.
+- Get friend suggestions from the graph.
+- Find the shortest connection between two users using BFS.
+- Save and load data from `.txt` files.
 
-- Users can register and manage a profile.
-- Users can follow and unfollow each other through a directed graph.
-- Users can create posts, like posts, and comment on posts.
-- Posts are indexed by hashtags for search and trending analysis.
-- The app can generate a feed by newest posts or most-liked posts.
-- The social graph supports friend suggestions and shortest connection search using BFS.
+## Compile And Run
 
-## How To Compile And Run
-
-Open a terminal in the `ConnectHub` folder and run:
+Open a terminal in the `ConnectHub` folder:
 
 ```powershell
-New-Item -ItemType Directory -Force -Path out | Out-Null
-javac -d out (Get-ChildItem -Recurse -Filter *.java src | ForEach-Object { $_.FullName })
-java -cp out app.ConnectHubApp
+$files = Get-ChildItem .\src -Recurse -Filter *.java | ForEach-Object { $_.FullName }
+javac -d .\out $files
+java -cp .\out app.ConnectHubApp
 ```
 
-Requirements:
+From the parent folder `c:\dev\connecthub`, use:
 
-- JDK installed with `javac` and `java` available on PATH.
-- Run from the `ConnectHub` folder so the app can use the local `data/` directory.
+```powershell
+$files = Get-ChildItem .\ConnectHub\src -Recurse -Filter *.java | ForEach-Object { $_.FullName }
+javac -d .\ConnectHub\out $files
+java -cp .\ConnectHub\out app.ConnectHubApp
+```
 
-## Demo Steps
+Requirement: JDK installed with `javac` and `java` available on `PATH`.
 
-Suggested live demo flow:
+## Demo Login
 
-1. Start the app.
-2. Choose `1` to load sample demo data.
-3. Choose `18` to display all users.
-4. Choose `3` to confirm or switch the logged-in user.
-5. Choose `4` to show the current profile.
-6. Choose `14` to view feed by newest.
-7. Choose `15` to view feed by most liked.
-8. Choose `13` to show trending hashtags.
-9. Choose `16` to show friend suggestions.
-10. Choose `17` to show the shortest connection between two users.
-11. Choose `8` to create a new post.
-12. Choose `10` or `11` to like or comment on a post.
-13. Choose `20` to save data.
+The sample users in `data/users.txt` are already migrated to the secure password format.
 
-## Yasser's Responsibilities
+Demo accounts:
 
-Yasser's completed integration work in this repo:
+- `yasser`
+- `lina`
+- `omar`
+- `maya`
+- `karim`
 
-- Built the main console application entry flow.
-- Added the full backend menu for all major features.
-- Connected user, post, hashtag, graph, and feed modules.
-- Added logged-in user session management.
-- Added sample demo data for presentation use.
-- Added startup load and manual save integration.
-- Added input validation so invalid menu choices and blank input do not crash the app.
-- Updated the README for demo and presentation support.
+Demo password for all sample accounts:
 
-## Data Structures Used And Why
-
-- `HashMap` / `Map` in user and post storage:
-  Fast lookup by ID and username.
-- Adjacency list graph with `Map<String, Set<String>>`:
-  Efficient representation of follow relationships.
-- `Queue` in BFS path finding and suggestion traversal:
-  Needed for shortest-path and level-order graph exploration.
-- `ArrayList` for users, posts, comments, and returned views:
-  Simple iteration and display in menu workflows.
-- `LinkedHashSet` / `TreeSet` in likes and follows:
-  Prevents duplicates while preserving stable ordering where useful.
-- `Map<String, List<String>>` in hashtag indexing:
-  Maps each hashtag to the post IDs that contain it.
-- Sorting with comparators:
-  Used for feeds, trending hashtags, and display order.
-
-## Big-O Table
-
-| Feature | Main Structure / Technique | Time Complexity |
-| --- | --- | --- |
-| Register user | Hash map insert | `O(1)` average |
-| Search user by ID / username | Hash map lookup | `O(1)` average |
-| Follow / unfollow user | Adjacency-list set update | `O(1)` average |
-| Create post | Hash map insert + hashtag extraction | `O(h)` where `h` is hashtag count |
-| Delete post | Hash map remove + hashtag cleanup | `O(h + p)` |
-| Like post | Set insert | `O(1)` average |
-| Comment on post | List append | `O(1)` average |
-| Search posts by hashtag | Hash map lookup + result collection | `O(k)` |
-| Trending hashtags | Sort hashtag frequency list | `O(t log t)` |
-| Feed by newest / most liked | Collect visible posts + sort | `O(f log f)` |
-| Friend suggestions | BFS on follow graph | `O(V + E)` |
-| Shortest connection | BFS on follow graph | `O(V + E)` |
-| Save users/posts/follows | Linear write over stored records | `O(n)` |
-
-Notes:
-
-- `h` = number of hashtags in the post being processed.
-- `p` = number of post IDs removed from hashtag buckets touched by that post.
-- `k` = number of posts returned for a hashtag.
-- `t` = number of distinct hashtags.
-- `f` = number of posts visible in the generated feed.
-- `V` = number of users in the graph, `E` = number of follow edges.
-
-## Persistence Notes
-
-- Users are stored in `data/users.txt`.
-- Posts, likes, and comments are stored in `data/posts.txt`.
-- Hashtag index is stored in `data/hashtags.txt`.
-- Follow edges are stored in `data/follows.txt`.
-- On startup, the app loads existing data automatically.
-- Use menu option `20` to save current data.
+```text
+DemoPass!2026
+```
 
 ## Main Menu
 
 ```text
 ===== ConnectHub Backend =====
+Current user: none
 1. Load Sample Demo Data
 2. Register New User
-3. Login / Select User
+3. Login
 4. View Current User Profile
 5. Search User
 6. Follow User
@@ -139,5 +80,95 @@ Notes:
 18. Display All Users
 19. Display All Posts
 20. Save Data
+21. Logout
 0. Exit
+```
+
+## Suggested Demo Flow
+
+1. Run the app.
+2. Login with username `yasser` and password `DemoPass!2026`.
+3. Choose `4` to view the current profile.
+4. Choose `14` to view feed by newest.
+5. Choose `15` to view feed by most liked.
+6. Choose `13` to show trending hashtags.
+7. Choose `16` to show friend suggestions.
+8. Choose `17` to show the shortest connection between two users.
+9. Choose `8` to create a new post.
+10. Choose `10` or `11` to like or comment on a post.
+11. Choose `21` to logout.
+12. Try option `8` while logged out to show access control.
+13. Choose `20` to save data.
+
+## Authentication And Password Rules
+
+Registration requires a strong password:
+
+- At least 8 characters.
+- Contains uppercase and lowercase letters.
+- Contains at least one number.
+- Contains at least one symbol.
+- Cannot contain spaces.
+- Cannot contain the username.
+- Cannot contain the word `password`.
+
+Passwords are not saved as plain text. ConnectHub stores salted PBKDF2 hashes through `core.utils.PasswordHasher`.
+
+## Persistence Files
+
+- `data/users.txt`: user profiles and password hashes.
+- `data/posts.txt`: posts, likes, and comments.
+- `data/hashtags.txt`: hashtag-to-post index.
+- `data/follows.txt`: directed follow edges.
+
+`users.txt` format:
+
+```text
+USER    userId    username    base64Name    base64Bio    passwordHash
+```
+
+Older 5-column user records still load, but login is blocked for those accounts because they do not have a password hash.
+
+## Data Structures Used
+
+- `HashMap` / `Map`: users and posts by ID/username for fast lookup.
+- Adjacency-list graph with `Map<String, Set<String>>`: follow relationships.
+- `Queue`: BFS for shortest connection and suggestions.
+- `HashSet` / `LinkedHashSet` / `TreeSet`: prevent duplicate follows and likes.
+- `ArrayList` / `List`: users, posts, comments, and display results.
+- `Map<String, List<String>>`: hashtag index.
+- Sorting with comparators: feeds, most-liked posts, and trending hashtags.
+
+## Big-O Summary
+
+| Feature | Main Structure / Technique | Time Complexity |
+| --- | --- | --- |
+| Register user | Hash map insert + password hash | `O(1)` average plus hash cost |
+| Login | Hash map lookup + password verification | `O(1)` average plus hash verification |
+| Search user | Hash map lookup | `O(1)` average |
+| Follow / unfollow | Adjacency-list set update | `O(1)` average |
+| Create post | Hash map insert + hashtag extraction | `O(h)` |
+| Like post | Set insert | `O(1)` average |
+| Comment on post | List append | `O(1)` average |
+| Search hashtag | Hash map lookup + result collection | `O(k)` |
+| Trending hashtags | Sort hashtag counts | `O(t log t)` |
+| Feed sorting | Collect visible posts + sort | `O(f log f)` |
+| Friend suggestions | BFS | `O(V + E)` |
+| Shortest connection | BFS | `O(V + E)` |
+| Save/load files | Linear file processing | `O(n)` |
+
+## Self-Tests
+
+```powershell
+java -cp .\out features.user_management.UserMenu --self-test
+java -cp .\out features.posts_and_hashtags.PostMenu --self-test
+java -cp .\out features.social_graph.SocialMenu --self-test
+```
+
+Expected output:
+
+```text
+User management self-test passed.
+Posts and hashtags self-test passed.
+Social graph self-test passed.
 ```

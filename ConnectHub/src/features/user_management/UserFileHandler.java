@@ -2,6 +2,7 @@
 package features.user_management;
 
 import core.models.User;
+import core.utils.PasswordHasher;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
@@ -67,7 +68,8 @@ public class UserFileHandler {
                         user.getId(),
                         user.getUsername(),
                         encode(user.getName()),
-                        encode(user.getBio())));
+                        encode(user.getBio()),
+                        user.getPasswordHash() == null ? "" : user.getPasswordHash()));
                 writer.newLine();
                 savedUsers++;
             }
@@ -76,11 +78,17 @@ public class UserFileHandler {
     }
 
     private User parseUser(String[] parts, int lineNumber) throws IOException {
-        if (parts.length != 5) {
+        if (parts.length != 5 && parts.length != 6) {
             throw new IOException("Invalid users.txt line " + lineNumber
-                    + ": expected USER,userId,username,name,bio");
+                    + ": expected USER,userId,username,name,bio,passwordHash");
         }
-        return new User(parts[1], parts[2], decode(parts[3]), decode(parts[4]));
+
+        String passwordHash = parts.length == 6 ? parts[5].trim() : "";
+        if (!passwordHash.isEmpty() && !PasswordHasher.isHashString(passwordHash)) {
+            throw new IOException("Invalid users.txt line " + lineNumber + ": invalid password hash format");
+        }
+
+        return new User(parts[1], parts[2], decode(parts[3]), decode(parts[4]), passwordHash);
     }
 
     private static String encode(String value) {

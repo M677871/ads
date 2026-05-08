@@ -3,9 +3,9 @@ User Management Feature
 =======================
 
 This package implements the user management part of ConnectHub. It lets the
-program create users, delete users, search users by ID, search users by
-username, edit profile information, prevent duplicate usernames, and save/load
-users from `users.txt`.
+program create users, authenticate logins, delete users, search users by ID,
+search users by username, edit profile information, prevent duplicate
+usernames, validate strong passwords, and save/load users from `users.txt`.
 
 Main Classes
 ------------
@@ -21,6 +21,7 @@ The `User` model stores one user's profile data:
 - `username`: unique username used for searching and login-style lookup.
 - `name`: display name.
 - `bio`: short profile description.
+- `passwordHash`: salted PBKDF2 password hash used for login.
 
 Data structures used:
 
@@ -61,11 +62,13 @@ Location: `features.user_management.UserManager`
 This class contains the main user operations:
 
 - Create a new user.
+- Authenticate login by username/user ID and password.
 - Delete a user.
 - Search by user ID.
 - Search by username.
 - Edit username, name, and bio.
 - Reject duplicate usernames.
+- Reject weak passwords.
 
 Why this class exists:
 
@@ -87,6 +90,9 @@ Validation rules:
 - Username can contain letters, numbers, underscores, and dots.
 - Name cannot be empty and must be 60 characters or less.
 - Bio must be 160 characters or less.
+- Password must be at least 8 characters.
+- Password must contain uppercase, lowercase, number, and symbol.
+- Password cannot contain spaces, the username, or the word `password`.
 
 It also normalizes text by trimming spaces and normalizes usernames to lowercase
 for duplicate checks and case-insensitive search.
@@ -114,12 +120,16 @@ File format:
 - Fields are separated by tabs.
 - Name and bio are encoded using Base64 so spaces, commas, tabs, and special
   characters do not break the file format.
+- Passwords are stored as hashes, not plain text.
 
 Example structure:
 
 ```text
-USER    user-1234abcd    alice    QWxpY2UgQWhtZWQ=    TG92ZXMgQ29ubmVjdEh1Yg==
+USER    user-1234abcd    alice    QWxpY2UgQWhtZWQ=    TG92ZXMgQ29ubmVjdEh1Yg==    PBKDF2WithHmacSHA256:65536:salt:hash
 ```
+
+Older 5-column records without a password hash can still be loaded, but they
+cannot authenticate until migrated because there is no password to verify.
 
 UserMenu
 --------
@@ -133,6 +143,7 @@ It allows the user to:
 - Load users.
 - Save users.
 - Create users.
+- Authenticate users.
 - Delete users.
 - Search user by ID.
 - Search user by username.
@@ -195,6 +206,9 @@ Suggested manual checks:
 
 - Create a user.
 - Try creating another user with the same username.
+- Try creating a user with a weak password.
+- Login with a wrong password.
+- Login with the correct password.
 - Search the user by ID.
 - Search the user by username.
 - Edit the username, name, and bio.

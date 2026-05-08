@@ -2,7 +2,9 @@
 package features.user_management;
 
 import core.models.User;
+import core.utils.PasswordHasher;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
@@ -11,7 +13,10 @@ public class UserManager {
         SUCCESS,
         INVALID_INPUT,
         USER_NOT_FOUND,
-        DUPLICATE_USERNAME
+        DUPLICATE_USERNAME,
+        WEAK_PASSWORD,
+        AUTHENTICATION_FAILED,
+        PASSWORD_NOT_SET
     }
 
     public static final class UserOperationResult {
@@ -55,6 +60,21 @@ public class UserManager {
     }
 
     public UserOperationResult createUser(String username, String name, String bio) {
+        return result(UserStatus.INVALID_INPUT, "Password is required when creating a user.", null);
+    }
+
+    public UserOperationResult createUser(String username, String name, String bio, String password) {
+        char[] passwordChars = password == null ? null : password.toCharArray();
+        try {
+            return createUser(username, name, bio, passwordChars);
+        } finally {
+            if (passwordChars != null) {
+                Arrays.fill(passwordChars, '\0');
+            }
+        }
+    }
+
+    public UserOperationResult createUser(String username, String name, String bio, char[] password) {
         String normalizedUsername = UserValidator.normalizeText(username);
         String normalizedName = UserValidator.normalizeText(name);
         String normalizedBio = normalizeOptionalText(bio);
@@ -66,12 +86,44 @@ public class UserManager {
                     null);
         }
         if (storage.containsUsername(normalizedUsername)) {
-            return result(UserStatus.DUPLICATE_USERNAME, "Username already exists.", null);
+            return result(UserStatus.DUPLICATE_USERNAME,
+                    "Username '" + normalizedUsername + "' is already registered. Choose another username.",
+                    null);
+        }
+        if (password == null || !validator.isStrongPassword(new String(password), normalizedUsername)) {
+            return result(UserStatus.WEAK_PASSWORD, validator.getPasswordRules(), null);
         }
 
-        User user = new User(generateId(), normalizedUsername, normalizedName, normalizedBio);
+        User user = new User(generateId(), normalizedUsername, normalizedName, normalizedBio,
+                PasswordHasher.hashPassword(password));
         storage.addUser(user);
         return result(UserStatus.SUCCESS, "User created with ID " + user.getId() + ".", user);
+    }
+
+    public UserOperationResult authenticate(String usernameOrId, String password) {
+        String normalizedQuery = UserValidator.normalizeText(usernameOrId);
+        if (normalizedQuery == null || password == null || password.isEmpty()) {
+            return result(UserStatus.AUTHENTICATION_FAILED, "Invalid username/user ID or password.", null);
+        }
+
+        User user = storage.getUserByUsername(normalizedQuery);
+        if (user == null) {
+            user = storage.getUserById(normalizedQuery);
+        }
+        if (user == null) {
+            return result(UserStatus.AUTHENTICATION_FAILED, "Invalid username/user ID or password.", null);
+        }
+        if (!user.hasPasswordHash()) {
+            return result(UserStatus.PASSWORD_NOT_SET,
+                    "This account was loaded from an older users.txt format and has no password. "
+                            + "Register a new account or reset this record.",
+                    null);
+        }
+        if (!PasswordHasher.verifyPassword(password, user.getPasswordHash())) {
+            return result(UserStatus.AUTHENTICATION_FAILED, "Invalid username/user ID or password.", null);
+        }
+
+        return result(UserStatus.SUCCESS, "Login successful.", user);
     }
 
     public UserOperationResult deleteUser(String userId) {
@@ -100,7 +152,9 @@ public class UserManager {
 
         User usernameOwner = storage.getUserByUsername(normalizedUsername);
         if (usernameOwner != null && !usernameOwner.getId().equals(user.getId())) {
-            return result(UserStatus.DUPLICATE_USERNAME, "Username already exists.", user);
+            return result(UserStatus.DUPLICATE_USERNAME,
+                    "Username '" + normalizedUsername + "' is already registered. Choose another username.",
+                    user);
         }
 
         storage.updateUser(normalizedId, normalizedUsername, normalizedName, normalizedBio);

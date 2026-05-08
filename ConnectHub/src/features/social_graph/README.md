@@ -18,3 +18,51 @@ The Social Graph feature is a core component of the ConnectHub application, prov
 - **Queue (ArrayDeque)**: Implements Breadth-First Search (BFS) within `PathFinder` to discover shortest paths predictably.
 - **ArrayList & List**: Standard collections to maintain ordered sequences like paths and suggested friends.
 - **TreeMap & TreeSet**: Maintains naturally sorted elements for consistent presentation within the user interface logic.
+
+## Follow Edge Direction
+
+ConnectHub uses a directed graph:
+
+```text
+followerId -> followeeId
+```
+
+That means if `user-a` follows `user-b`, the reverse edge does not exist unless
+`user-b` also follows `user-a`.
+
+## File Format
+
+Follow relationships are stored in:
+
+```text
+data/follows.txt
+```
+
+Saved format:
+
+```text
+followerId,followeeId
+```
+
+The loader also accepts simple whitespace-separated or `follower -> followee`
+lines, but saving always writes comma-separated records.
+
+## QA Checks
+
+The social graph self-test checks:
+
+- register users in the graph
+- reject self-follow
+- reject duplicate follows
+- reject missing users
+- unfollow existing edges
+- reject unfollow when no relationship exists
+- generate friend suggestions
+- find shortest connection with BFS
+- save/load follow relationships
+
+Run from the `ConnectHub` folder:
+
+```powershell
+java -cp .\out features.social_graph.SocialMenu --self-test
+```

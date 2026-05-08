@@ -20,8 +20,10 @@ import features.social_graph.SuggestionEngine;
 import features.user_management.UserManager;
 import features.user_management.UserStorage;
 
+import java.io.Console;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,6 +31,8 @@ import java.util.Map;
 import java.util.Scanner;
 
 public class MainMenu {
+    private static final String SAMPLE_DEMO_PASSWORD = "DemoPass!2026";
+
     private final UserStorage userStorage;
     private final UserManager userManager;
     private final GraphStorage graphStorage;
@@ -44,14 +48,20 @@ public class MainMenu {
     private final FeedSorter feedSorter;
     private final SessionManager sessionManager;
     private final Scanner scanner;
+    private final boolean useConsoleForPasswords;
     private boolean dataLoaded;
     private boolean dirty;
 
     public MainMenu() {
-        this(new UserStorage(), new GraphStorage(), new PostStorage(), new Scanner(System.in));
+        this(new UserStorage(), new GraphStorage(), new PostStorage(), new Scanner(System.in), true);
     }
 
     public MainMenu(UserStorage userStorage, GraphStorage graphStorage, PostStorage postStorage, Scanner scanner) {
+        this(userStorage, graphStorage, postStorage, scanner, false);
+    }
+
+    private MainMenu(UserStorage userStorage, GraphStorage graphStorage, PostStorage postStorage, Scanner scanner,
+            boolean useConsoleForPasswords) {
         this.userStorage = userStorage;
         this.userManager = new UserManager(userStorage);
         this.graphStorage = graphStorage;
@@ -67,6 +77,7 @@ public class MainMenu {
         this.feedGenerator = new FeedGenerator(postStorage, socialGraph, feedSorter);
         this.sessionManager = new SessionManager();
         this.scanner = scanner;
+        this.useConsoleForPasswords = useConsoleForPasswords;
         this.dataLoaded = false;
         this.dirty = false;
     }
@@ -145,6 +156,9 @@ public class MainMenu {
                 case 20:
                     saveData();
                     break;
+                case 21:
+                    logoutCurrentUser();
+                    break;
                 case 0:
                     running = !handleExit();
                     break;
@@ -203,7 +217,7 @@ public class MainMenu {
     private void printMenu() {
         System.out.println("1. Load Sample Demo Data");
         System.out.println("2. Register New User");
-        System.out.println("3. Login / Select User");
+        System.out.println("3. Login");
         System.out.println("4. View Current User Profile");
         System.out.println("5. Search User");
         System.out.println("6. Follow User");
@@ -221,6 +235,7 @@ public class MainMenu {
         System.out.println("18. Display All Users");
         System.out.println("19. Display All Posts");
         System.out.println("20. Save Data");
+        System.out.println("21. Logout");
         System.out.println("0. Exit");
     }
 
@@ -281,14 +296,26 @@ public class MainMenu {
 
         System.out.println("Sample demo data loaded: " + userStorage.size() + " users, "
                 + postStorage.size() + " posts, " + socialGraph.getFollowCount() + " follows.");
+        System.out.println("Demo accounts use password: " + SAMPLE_DEMO_PASSWORD);
     }
 
     private void registerNewUser() {
         String username = readRequiredLine("Username: ");
+        if (userStorage.containsUsername(username)) {
+            System.out.println("Username '" + username.trim()
+                    + "' is already registered. Choose another username.");
+            return;
+        }
         String name = readRequiredLine("Name: ");
         String bio = readLine("Bio: ");
+        String password = readPassword("Password: ");
+        String confirmPassword = readPassword("Confirm password: ");
+        if (!password.equals(confirmPassword)) {
+            System.out.println("Passwords do not match. Registration cancelled.");
+            return;
+        }
 
-        UserManager.UserOperationResult result = userManager.createUser(username, name, bio);
+        UserManager.UserOperationResult result = userManager.createUser(username, name, bio, password);
         System.out.println(result.getMessage());
 
         if (!result.isSuccess() || result.getUser() == null) {
@@ -309,16 +336,29 @@ public class MainMenu {
             return;
         }
 
-        displayAllUsers();
         String query = readRequiredLine("Enter username or user ID: ");
-        User user = findUser(query);
-        if (user == null) {
-            System.out.println("User not found.");
+        String password = readPassword("Password: ");
+
+        UserManager.UserOperationResult result = userManager.authenticate(query, password);
+        if (!result.isSuccess() || result.getUser() == null) {
+            System.out.println(result.getMessage());
             return;
         }
 
+        User user = result.getUser();
         sessionManager.login(user);
         System.out.println("Logged in as " + formatUserSummary(user) + ".");
+    }
+
+    private void logoutCurrentUser() {
+        if (!sessionManager.hasCurrentUser()) {
+            System.out.println("No user is currently logged in.");
+            return;
+        }
+
+        User currentUser = sessionManager.getCurrentUser();
+        sessionManager.logout();
+        System.out.println("Logged out " + formatUserSummary(currentUser) + ".");
     }
 
     private void viewCurrentUserProfile() {
@@ -685,7 +725,8 @@ public class MainMenu {
     }
 
     private User createSampleUser(String username, String name, String bio) {
-        UserManager.UserOperationResult result = userManager.createUser(username, name, bio);
+        UserManager.UserOperationResult result =
+                userManager.createUser(username, name, bio, SAMPLE_DEMO_PASSWORD);
         if (!result.isSuccess() || result.getUser() == null) {
             throw new IllegalStateException("Failed to create sample user " + username + ": " + result.getMessage());
         }
@@ -752,7 +793,7 @@ public class MainMenu {
             return sessionManager.getCurrentUser();
         }
 
-        System.out.println("Please login or select a user first.");
+        System.out.println("Please login first.");
         return null;
     }
 
@@ -807,7 +848,8 @@ public class MainMenu {
             if (InputValidator.isIntInRange(rawChoice, AppConfig.MENU_MIN_OPTION, AppConfig.MENU_MAX_OPTION)) {
                 return InputValidator.tryParseInt(rawChoice);
             }
-            System.out.println("Please enter a number from 0 to 20.");
+            System.out.println("Please enter a number from "
+                    + AppConfig.MENU_MIN_OPTION + " to " + AppConfig.MENU_MAX_OPTION + ".");
         }
     }
 
@@ -831,6 +873,28 @@ public class MainMenu {
                 return value.trim();
             }
             System.out.println("Input cannot be empty.");
+        }
+    }
+
+    private String readPassword(String prompt) {
+        if (!useConsoleForPasswords) {
+            return readRequiredLine(prompt);
+        }
+
+        Console console = System.console();
+        if (console == null) {
+            return readRequiredLine(prompt);
+        }
+
+        char[] passwordChars = console.readPassword(prompt);
+        if (passwordChars == null) {
+            return "";
+        }
+
+        try {
+            return new String(passwordChars);
+        } finally {
+            Arrays.fill(passwordChars, '\0');
         }
     }
 

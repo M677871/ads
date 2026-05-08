@@ -2,6 +2,8 @@
 package features.user_management;
 
 public class UserValidator {
+    private static final int MIN_PASSWORD_LENGTH = 8;
+
     public boolean isValidId(String id) {
         return normalizeText(id) != null;
     }
@@ -28,6 +30,48 @@ public class UserValidator {
 
     public boolean isValidBio(String bio) {
         return bio == null || bio.trim().length() <= 160;
+    }
+
+    public boolean isStrongPassword(String password, String username) {
+        if (password == null || password.length() < MIN_PASSWORD_LENGTH) {
+            return false;
+        }
+
+        String usernameKey = normalizeUsernameKey(username);
+        if (usernameKey != null && password.toLowerCase().contains(usernameKey)) {
+            return false;
+        }
+        if (password.toLowerCase().contains("password")) {
+            return false;
+        }
+
+        boolean hasUppercase = false;
+        boolean hasLowercase = false;
+        boolean hasDigit = false;
+        boolean hasSymbol = false;
+
+        for (int index = 0; index < password.length(); index++) {
+            char current = password.charAt(index);
+            if (Character.isWhitespace(current)) {
+                return false;
+            }
+            if (Character.isUpperCase(current)) {
+                hasUppercase = true;
+            } else if (Character.isLowerCase(current)) {
+                hasLowercase = true;
+            } else if (Character.isDigit(current)) {
+                hasDigit = true;
+            } else {
+                hasSymbol = true;
+            }
+        }
+
+        return hasUppercase && hasLowercase && hasDigit && hasSymbol;
+    }
+
+    public String getPasswordRules() {
+        return "Password must be at least 8 characters and include uppercase, lowercase, number, "
+                + "and symbol. It cannot contain spaces, the username, or the word password.";
     }
 
     public static String normalizeText(String value) {
