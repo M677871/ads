@@ -12,7 +12,34 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/*
+----------------
+Class Description:
+Represents the file access helper for the hashtag index.
+
+Main Responsibility:
+Its main responsibility is to load and save hashtag-to-post mappings from the hashtags text file.
+
+Important Data Members:
+This class does not keep long-term state beyond the work it performs on the provided file path.
+
+Project Role:
+It fits into the overall project as the persistence helper used by the post storage layer.
+----------------
+*/
 public class HashtagFileHandler {
+    /*
+    ----------------
+    Description:
+    Loads data needed by this hashtag file handler from its configured source.
+
+    Pre-condition:
+    Any required file path or storage helper should be available.
+
+    Post-condition:
+    Data is read into memory and the number of loaded records or relationships is returned when applicable.
+    ----------------
+    */
     public Map<String, List<String>> loadFromFile(Path filePath) throws IOException {
         if (filePath == null) {
             throw new IllegalArgumentException("filePath cannot be null");
@@ -47,6 +74,18 @@ public class HashtagFileHandler {
         return hashtags;
     }
 
+    /*
+    ----------------
+    Description:
+    Saves the current data managed by this hashtag file handler to its configured destination.
+
+    Pre-condition:
+    Any required file path or storage helper should be available.
+
+    Post-condition:
+    Current in-memory data is written out and the number of saved records or relationships is returned when applicable.
+    ----------------
+    */
     public int saveToFile(Path filePath, Map<String, List<String>> hashtags) throws IOException {
         if (filePath == null) {
             throw new IllegalArgumentException("filePath cannot be null");
@@ -74,6 +113,18 @@ public class HashtagFileHandler {
         return savedHashtags;
     }
 
+    /*
+    ----------------
+    Description:
+    Parses input data and converts it into the post ids representation needed by this class.
+
+    Pre-condition:
+    The provided text or record parts should follow the expected format.
+
+    Post-condition:
+    Returns the parsed post ids value or throws an error if the input format is invalid.
+    ----------------
+    */
     private List<String> parsePostIds(String value) {
         List<String> postIds = new ArrayList<>();
         if (value == null || value.trim().isEmpty()) {

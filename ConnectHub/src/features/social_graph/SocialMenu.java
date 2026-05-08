@@ -10,6 +10,21 @@ import java.util.Map;
 import java.util.Scanner;
 import java.util.Set;
 
+/*
+----------------
+Class Description:
+Represents the standalone console menu for testing social-graph features.
+
+Main Responsibility:
+Its main responsibility is to read commands from the user and call graph, follow, suggestion, and path-search components.
+
+Important Data Members:
+Important data members include the graph storage, graph, follow manager, suggestion engine, path finder, and scanner.
+
+Project Role:
+It fits into the overall project as a focused interface and self-test entry point for social features.
+----------------
+*/
 public class SocialMenu {
     private final GraphStorage graphStorage;
     private final SocialGraph graph;
@@ -18,10 +33,34 @@ public class SocialMenu {
     private final PathFinder pathFinder;
     private final Scanner scanner;
 
+    /*
+    ----------------
+    Description:
+    Creates a new SocialMenu object and initializes the data it needs to work.
+
+    Pre-condition:
+    None.
+
+    Post-condition:
+    A new SocialMenu instance is created with its internal fields initialized.
+    ----------------
+    */
     public SocialMenu() {
         this(new GraphStorage(), new Scanner(System.in));
     }
 
+    /*
+    ----------------
+    Description:
+    Creates a new SocialMenu object and initializes the data it needs to work.
+
+    Pre-condition:
+    None.
+
+    Post-condition:
+    A new SocialMenu instance is created with its internal fields initialized.
+    ----------------
+    */
     public SocialMenu(GraphStorage graphStorage, Scanner scanner) {
         this.graphStorage = graphStorage;
         this.graph = graphStorage.getGraph();
@@ -31,6 +70,18 @@ public class SocialMenu {
         this.scanner = scanner;
     }
 
+    /*
+    ----------------
+    Description:
+    Starts the standalone social-graph menu or runs its self-test mode.
+
+    Pre-condition:
+    None.
+
+    Post-condition:
+    The selected menu flow or self-test flow is executed.
+    ----------------
+    */
     public static void main(String[] args) {
         if (args.length > 0 && "--self-test".equals(args[0])) {
             runSelfTest();
@@ -42,6 +93,18 @@ public class SocialMenu {
         socialMenu.start();
     }
 
+    /*
+    ----------------
+    Description:
+    Runs the interactive social-graph menu until the user exits.
+
+    Pre-condition:
+    The menu object should be fully constructed and the scanner should be available.
+
+    Post-condition:
+    Social-graph commands are processed until the loop ends.
+    ----------------
+    */
     public void start() {
         boolean running = true;
 
@@ -89,6 +152,18 @@ public class SocialMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Automatically performs the startup step named auto load.
+
+    Pre-condition:
+    Any required files or helpers should be available if data is expected to load.
+
+    Post-condition:
+    Startup work is attempted and the object state is updated to reflect the result.
+    ----------------
+    */
     private void autoLoad() {
         try {
             int edgeCount = graphStorage.load();
@@ -101,6 +176,18 @@ public class SocialMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Displays information needed for the print menu step.
+
+    Pre-condition:
+    Any data required for display should already be available.
+
+    Post-condition:
+    Formatted output is written to the console and no project data is changed unless noted elsewhere.
+    ----------------
+    */
     private void printMenu() {
         System.out.println();
         System.out.println("=== ConnectHub Social Graph ===");
@@ -117,6 +204,18 @@ public class SocialMenu {
         System.out.println("0. Exit");
     }
 
+    /*
+    ----------------
+    Description:
+    Loads data needed by this social menu from its configured source.
+
+    Pre-condition:
+    Any required file path or storage helper should be available.
+
+    Post-condition:
+    Data is read into memory and the number of loaded records or relationships is returned when applicable.
+    ----------------
+    */
     private void loadRelationships() {
         try {
             int edgeCount = graphStorage.load();
@@ -126,6 +225,18 @@ public class SocialMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Saves the current data managed by this social menu to its configured destination.
+
+    Pre-condition:
+    Any required file path or storage helper should be available.
+
+    Post-condition:
+    Current in-memory data is written out and the number of saved records or relationships is returned when applicable.
+    ----------------
+    */
     private void saveRelationships() {
         try {
             int edgeCount = graphStorage.save();
@@ -135,6 +246,18 @@ public class SocialMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Adds the requested user to the data managed by this social menu.
+
+    Pre-condition:
+    Any required IDs or objects passed to the method should be valid.
+
+    Post-condition:
+    The requested user is stored or linked when the operation succeeds, and the result of the operation is returned.
+    ----------------
+    */
     private void addUser() {
         String userId = readLine("User ID: ");
         if (followManager.registerUser(userId)) {
@@ -144,36 +267,108 @@ public class SocialMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Performs the follow user operation in the social graph.
+
+    Pre-condition:
+    The referenced user IDs should be provided and valid for the requested action.
+
+    Post-condition:
+    The follow relationship is updated when allowed, and the operation result is returned.
+    ----------------
+    */
     private void followUser() {
         String followerId = readLine("Follower user ID: ");
         String followeeId = readLine("User ID to follow: ");
         System.out.println(followManager.followUser(followerId, followeeId).getMessage());
     }
 
+    /*
+    ----------------
+    Description:
+    Performs the unfollow user operation in the social graph.
+
+    Pre-condition:
+    The referenced user IDs should be provided and valid for the requested action.
+
+    Post-condition:
+    The follow relationship is updated when allowed, and the operation result is returned.
+    ----------------
+    */
     private void unfollowUser() {
         String followerId = readLine("Follower user ID: ");
         String followeeId = readLine("User ID to unfollow: ");
         System.out.println(followManager.unfollowUser(followerId, followeeId).getMessage());
     }
 
+    /*
+    ----------------
+    Description:
+    Displays information needed for the show following step.
+
+    Pre-condition:
+    Any data required for display should already be available.
+
+    Post-condition:
+    Formatted output is written to the console and no project data is changed unless noted elsewhere.
+    ----------------
+    */
     private void showFollowing() {
         String userId = readLine("User ID: ");
         List<String> following = followManager.getUsersFollowedBy(userId);
         printList("Following", following);
     }
 
+    /*
+    ----------------
+    Description:
+    Displays information needed for the show followers step.
+
+    Pre-condition:
+    Any data required for display should already be available.
+
+    Post-condition:
+    Formatted output is written to the console and no project data is changed unless noted elsewhere.
+    ----------------
+    */
     private void showFollowers() {
         String userId = readLine("User ID: ");
         List<String> followers = followManager.getFollowersOf(userId);
         printList("Followers", followers);
     }
 
+    /*
+    ----------------
+    Description:
+    Performs the suggest users operation for this social menu.
+
+    Pre-condition:
+    None.
+
+    Post-condition:
+    The operation is completed and any related object state is updated if the method logic requires it.
+    ----------------
+    */
     private void suggestUsers() {
         String userId = readLine("User ID: ");
         List<String> suggestions = suggestionEngine.suggestUsersToFollow(userId, 10);
         printList("Suggestions", suggestions);
     }
 
+    /*
+    ----------------
+    Description:
+    Performs the find shortest connection operation for this social menu.
+
+    Pre-condition:
+    The provided search values should be meaningful for the requested lookup.
+
+    Post-condition:
+    The matching result is returned when found; otherwise an empty result, null, or a failure result is returned.
+    ----------------
+    */
     private void findShortestConnection() {
         String startUserId = readLine("Start user ID: ");
         String targetUserId = readLine("Target user ID: ");
@@ -188,6 +383,18 @@ public class SocialMenu {
         System.out.println("Distance: " + (path.size() - 1));
     }
 
+    /*
+    ----------------
+    Description:
+    Displays information needed for the show graph step.
+
+    Pre-condition:
+    Any data required for display should already be available.
+
+    Post-condition:
+    Formatted output is written to the console and no project data is changed unless noted elsewhere.
+    ----------------
+    */
     private void showGraph() {
         Map<String, Set<String>> snapshot = graphStorage.snapshot();
         if (snapshot.isEmpty()) {
@@ -201,11 +408,35 @@ public class SocialMenu {
         System.out.println("Users: " + graph.getUserCount() + ", follows: " + graph.getFollowCount());
     }
 
+    /*
+    ----------------
+    Description:
+    Reads input needed for the read line step.
+
+    Pre-condition:
+    The scanner or console input source should be available.
+
+    Post-condition:
+    A value is read, normalized if needed, and returned to the caller.
+    ----------------
+    */
     private String readLine(String prompt) {
         System.out.print(prompt);
         return scanner.nextLine().trim();
     }
 
+    /*
+    ----------------
+    Description:
+    Displays information needed for the print list step.
+
+    Pre-condition:
+    Any data required for display should already be available.
+
+    Post-condition:
+    Formatted output is written to the console and no project data is changed unless noted elsewhere.
+    ----------------
+    */
     private static void printList(String title, List<String> values) {
         if (values.isEmpty()) {
             System.out.println(title + ": none");
@@ -214,6 +445,18 @@ public class SocialMenu {
         System.out.println(title + ": " + String.join(", ", values));
     }
 
+    /*
+    ----------------
+    Description:
+    Runs the self test process defined by this class.
+
+    Pre-condition:
+    Any required setup for the process should already be complete.
+
+    Post-condition:
+    The requested process is executed and its effects are applied.
+    ----------------
+    */
     private static void runSelfTest() {
         SocialGraph testGraph = new SocialGraph();
         FollowManager testFollowManager = new FollowManager(testGraph);
@@ -264,6 +507,18 @@ public class SocialMenu {
         System.out.println("Social graph self-test passed.");
     }
 
+    /*
+    ----------------
+    Description:
+    Performs the test persistence operation for this social menu.
+
+    Pre-condition:
+    The provided arguments should be suitable for this operation.
+
+    Post-condition:
+    The operation is completed and any related object state is updated if the method logic requires it.
+    ----------------
+    */
     private static void testPersistence(SocialGraph sourceGraph) {
         Path tempFile = null;
         try {
@@ -291,6 +546,18 @@ public class SocialMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Checks a test condition and stops the self-test if the condition is false.
+
+    Pre-condition:
+    The condition value and test name should be provided.
+
+    Post-condition:
+    No action is taken when the condition is true; otherwise an exception is thrown.
+    ----------------
+    */
     private static void require(boolean condition, String testName) {
         if (!condition) {
             throw new IllegalStateException("Self-test failed: " + testName);

@@ -30,6 +30,21 @@ import java.util.List;
 import java.util.Map;
 import java.util.Scanner;
 
+/*
+----------------
+Class Description:
+Represents the main console interface that ties together all project features.
+
+Main Responsibility:
+Its main responsibility is to read user choices, call the correct managers, and display results.
+
+Important Data Members:
+Important data members include the storage objects, feature managers, feed tools, session manager, scanner, and dirty state flag.
+
+Project Role:
+It fits into the overall project as the top-level coordinator for users, posts, hashtags, feeds, and the social graph.
+----------------
+*/
 public class MainMenu {
     private static final String SAMPLE_DEMO_PASSWORD = "DemoPass!2026";
 
@@ -52,14 +67,50 @@ public class MainMenu {
     private boolean dataLoaded;
     private boolean dirty;
 
+    /*
+    ----------------
+    Description:
+    Creates a new MainMenu object and initializes the data it needs to work.
+
+    Pre-condition:
+    None.
+
+    Post-condition:
+    A new MainMenu instance is created with its internal fields initialized.
+    ----------------
+    */
     public MainMenu() {
         this(new UserStorage(), new GraphStorage(), new PostStorage(), new Scanner(System.in), true);
     }
 
+    /*
+    ----------------
+    Description:
+    Creates a new MainMenu object and initializes the data it needs to work.
+
+    Pre-condition:
+    None.
+
+    Post-condition:
+    A new MainMenu instance is created with its internal fields initialized.
+    ----------------
+    */
     public MainMenu(UserStorage userStorage, GraphStorage graphStorage, PostStorage postStorage, Scanner scanner) {
         this(userStorage, graphStorage, postStorage, scanner, false);
     }
 
+    /*
+    ----------------
+    Description:
+    Creates a new MainMenu object and initializes the data it needs to work.
+
+    Pre-condition:
+    None.
+
+    Post-condition:
+    A new MainMenu instance is created with its internal fields initialized.
+    ----------------
+    */
     private MainMenu(UserStorage userStorage, GraphStorage graphStorage, PostStorage postStorage, Scanner scanner,
             boolean useConsoleForPasswords) {
         this.userStorage = userStorage;
@@ -82,10 +133,34 @@ public class MainMenu {
         this.dirty = false;
     }
 
+    /*
+    ----------------
+    Description:
+    Starts the main ConnectHub menu from the command line.
+
+    Pre-condition:
+    None.
+
+    Post-condition:
+    A MainMenu object is created and the interactive program flow begins.
+    ----------------
+    */
     public static void main(String[] args) {
         new MainMenu().start();
     }
 
+    /*
+    ----------------
+    Description:
+    Runs the main application loop and responds to the user's menu choices.
+
+    Pre-condition:
+    The menu object should be fully constructed and the scanner should be available.
+
+    Post-condition:
+    Menu actions are performed until the user chooses to exit.
+    ----------------
+    */
     public void start() {
         autoLoadData();
 
@@ -168,6 +243,18 @@ public class MainMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Automatically performs the startup step named auto load data.
+
+    Pre-condition:
+    Any required files or helpers should be available if data is expected to load.
+
+    Post-condition:
+    Startup work is attempted and the object state is updated to reflect the result.
+    ----------------
+    */
     private void autoLoadData() {
         if (dataLoaded) {
             return;
@@ -203,6 +290,18 @@ public class MainMenu {
                 + loadedPosts + " posts, " + loadedFollows + " follow relationships.");
     }
 
+    /*
+    ----------------
+    Description:
+    Displays information needed for the print header step.
+
+    Pre-condition:
+    Any data required for display should already be available.
+
+    Post-condition:
+    Formatted output is written to the console and no project data is changed unless noted elsewhere.
+    ----------------
+    */
     private void printHeader() {
         System.out.println();
         System.out.println("===== " + AppConfig.APP_TITLE + " =====");
@@ -214,6 +313,18 @@ public class MainMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Displays information needed for the print menu step.
+
+    Pre-condition:
+    Any data required for display should already be available.
+
+    Post-condition:
+    Formatted output is written to the console and no project data is changed unless noted elsewhere.
+    ----------------
+    */
     private void printMenu() {
         System.out.println("1. Load Sample Demo Data");
         System.out.println("2. Register New User");
@@ -239,6 +350,18 @@ public class MainMenu {
         System.out.println("0. Exit");
     }
 
+    /*
+    ----------------
+    Description:
+    Loads data needed by this main menu from its configured source.
+
+    Pre-condition:
+    Any required file path or storage helper should be available.
+
+    Post-condition:
+    Data is read into memory and the number of loaded records or relationships is returned when applicable.
+    ----------------
+    */
     private void loadSampleDemoData() {
         if (hasAnyData() && !confirm("Load demo data and replace current in-memory data?")) {
             System.out.println("Sample demo data load cancelled.");
@@ -299,6 +422,18 @@ public class MainMenu {
         System.out.println("Demo accounts use password: " + SAMPLE_DEMO_PASSWORD);
     }
 
+    /*
+    ----------------
+    Description:
+    Performs the register new user operation for this main menu.
+
+    Pre-condition:
+    None.
+
+    Post-condition:
+    The operation is completed and any related object state is updated if the method logic requires it.
+    ----------------
+    */
     private void registerNewUser() {
         String username = readRequiredLine("Username: ");
         if (userStorage.containsUsername(username)) {
@@ -329,6 +464,18 @@ public class MainMenu {
         System.out.println("Logged in as " + result.getUser().getUsername() + ".");
     }
 
+    /*
+    ----------------
+    Description:
+    Performs the login or select user operation for this main menu.
+
+    Pre-condition:
+    None.
+
+    Post-condition:
+    The operation is completed and any related object state is updated if the method logic requires it.
+    ----------------
+    */
     private void loginOrSelectUser() {
         List<User> users = sortedUsers();
         if (users.isEmpty()) {
@@ -350,6 +497,18 @@ public class MainMenu {
         System.out.println("Logged in as " + formatUserSummary(user) + ".");
     }
 
+    /*
+    ----------------
+    Description:
+    Performs the logout current user operation for this main menu.
+
+    Pre-condition:
+    None.
+
+    Post-condition:
+    The operation is completed and any related object state is updated if the method logic requires it.
+    ----------------
+    */
     private void logoutCurrentUser() {
         if (!sessionManager.hasCurrentUser()) {
             System.out.println("No user is currently logged in.");
@@ -361,6 +520,18 @@ public class MainMenu {
         System.out.println("Logged out " + formatUserSummary(currentUser) + ".");
     }
 
+    /*
+    ----------------
+    Description:
+    Performs the view current user profile operation for this main menu.
+
+    Pre-condition:
+    None.
+
+    Post-condition:
+    The operation is completed and any related object state is updated if the method logic requires it.
+    ----------------
+    */
     private void viewCurrentUserProfile() {
         User currentUser = requireLoggedInUser();
         if (currentUser == null) {
@@ -369,6 +540,18 @@ public class MainMenu {
         printUserProfile(currentUser);
     }
 
+    /*
+    ----------------
+    Description:
+    Performs the search user operation for this main menu.
+
+    Pre-condition:
+    The provided search values should be meaningful for the requested lookup.
+
+    Post-condition:
+    The matching result is returned when found; otherwise an empty result, null, or a failure result is returned.
+    ----------------
+    */
     private void searchUser() {
         if (userStorage.size() == 0) {
             System.out.println("No users available.");
@@ -384,6 +567,18 @@ public class MainMenu {
         printUserProfile(user);
     }
 
+    /*
+    ----------------
+    Description:
+    Performs the follow user operation in the social graph.
+
+    Pre-condition:
+    The referenced user IDs should be provided and valid for the requested action.
+
+    Post-condition:
+    The follow relationship is updated when allowed, and the operation result is returned.
+    ----------------
+    */
     private void followUser() {
         User currentUser = requireLoggedInUser();
         if (currentUser == null) {
@@ -405,6 +600,18 @@ public class MainMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Performs the unfollow user operation in the social graph.
+
+    Pre-condition:
+    The referenced user IDs should be provided and valid for the requested action.
+
+    Post-condition:
+    The follow relationship is updated when allowed, and the operation result is returned.
+    ----------------
+    */
     private void unfollowUser() {
         User currentUser = requireLoggedInUser();
         if (currentUser == null) {
@@ -426,6 +633,18 @@ public class MainMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Creates the requested post using the rules of this main menu.
+
+    Pre-condition:
+    The required input values should be provided in a valid form.
+
+    Post-condition:
+    A new post is created when validation succeeds, and the created value or operation result is returned.
+    ----------------
+    */
     private void createPost() {
         User currentUser = requireLoggedInUser();
         if (currentUser == null) {
@@ -440,6 +659,18 @@ public class MainMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Deletes the requested post through this main menu.
+
+    Pre-condition:
+    The target item should exist if a successful delete is expected.
+
+    Post-condition:
+    The target post is removed when it is found, and the operation result is returned.
+    ----------------
+    */
     private void deletePost() {
         User currentUser = requireLoggedInUser();
         if (currentUser == null) {
@@ -471,6 +702,18 @@ public class MainMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Performs the like post operation for this main menu.
+
+    Pre-condition:
+    None.
+
+    Post-condition:
+    The operation is completed and any related object state is updated if the method logic requires it.
+    ----------------
+    */
     private void likePost() {
         User currentUser = requireLoggedInUser();
         if (currentUser == null) {
@@ -491,6 +734,18 @@ public class MainMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Performs the comment on post operation for this main menu.
+
+    Pre-condition:
+    None.
+
+    Post-condition:
+    The operation is completed and any related object state is updated if the method logic requires it.
+    ----------------
+    */
     private void commentOnPost() {
         User currentUser = requireLoggedInUser();
         if (currentUser == null) {
@@ -513,6 +768,18 @@ public class MainMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Performs the search posts by hashtag operation for this main menu.
+
+    Pre-condition:
+    The provided search values should be meaningful for the requested lookup.
+
+    Post-condition:
+    The matching result is returned when found; otherwise an empty result, null, or a failure result is returned.
+    ----------------
+    */
     private void searchPostsByHashtag() {
         if (postStorage.size() == 0) {
             System.out.println("No posts available.");
@@ -525,6 +792,18 @@ public class MainMenu {
         printPosts("Posts for " + normalizedHashtag, feedSorter.sortByNewest(posts, posts.size()));
     }
 
+    /*
+    ----------------
+    Description:
+    Performs the view trending hashtags operation for this main menu.
+
+    Pre-condition:
+    None.
+
+    Post-condition:
+    The operation is completed and any related object state is updated if the method logic requires it.
+    ----------------
+    */
     private void viewTrendingHashtags() {
         List<TrendingAnalyzer.HashtagTrend> trends =
                 trendingAnalyzer.getTrendingHashtags(AppConfig.DEFAULT_TRENDING_LIMIT);
@@ -541,6 +820,18 @@ public class MainMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Performs the view feed newest operation for this main menu.
+
+    Pre-condition:
+    None.
+
+    Post-condition:
+    The operation is completed and any related object state is updated if the method logic requires it.
+    ----------------
+    */
     private void viewFeedNewest() {
         User currentUser = requireLoggedInUser();
         if (currentUser == null) {
@@ -551,6 +842,18 @@ public class MainMenu {
         printPosts("Feed sorted by newest", feed);
     }
 
+    /*
+    ----------------
+    Description:
+    Performs the view feed most liked operation for this main menu.
+
+    Pre-condition:
+    None.
+
+    Post-condition:
+    The operation is completed and any related object state is updated if the method logic requires it.
+    ----------------
+    */
     private void viewFeedMostLiked() {
         User currentUser = requireLoggedInUser();
         if (currentUser == null) {
@@ -561,6 +864,18 @@ public class MainMenu {
         printPosts("Feed sorted by most liked", feed);
     }
 
+    /*
+    ----------------
+    Description:
+    Displays information needed for the show friend suggestions step.
+
+    Pre-condition:
+    Any data required for display should already be available.
+
+    Post-condition:
+    Formatted output is written to the console and no project data is changed unless noted elsewhere.
+    ----------------
+    */
     private void showFriendSuggestions() {
         User currentUser = requireLoggedInUser();
         if (currentUser == null) {
@@ -580,6 +895,18 @@ public class MainMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Displays information needed for the show shortest connection step.
+
+    Pre-condition:
+    Any data required for display should already be available.
+
+    Post-condition:
+    Formatted output is written to the console and no project data is changed unless noted elsewhere.
+    ----------------
+    */
     private void showShortestConnection() {
         if (userStorage.size() == 0) {
             System.out.println("No users available.");
@@ -616,6 +943,18 @@ public class MainMenu {
         System.out.println("Distance: " + (path.size() - 1));
     }
 
+    /*
+    ----------------
+    Description:
+    Displays information needed for the display all users step.
+
+    Pre-condition:
+    Any data required for display should already be available.
+
+    Post-condition:
+    Formatted output is written to the console and no project data is changed unless noted elsewhere.
+    ----------------
+    */
     private void displayAllUsers() {
         List<User> users = sortedUsers();
         if (users.isEmpty()) {
@@ -635,11 +974,35 @@ public class MainMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Displays information needed for the display all posts step.
+
+    Pre-condition:
+    Any data required for display should already be available.
+
+    Post-condition:
+    Formatted output is written to the console and no project data is changed unless noted elsewhere.
+    ----------------
+    */
     private void displayAllPosts() {
         List<Post> posts = feedSorter.sortByNewest(postStorage.getAllPosts(), postStorage.size());
         printPosts("All posts", posts);
     }
 
+    /*
+    ----------------
+    Description:
+    Saves the current data managed by this main menu to its configured destination.
+
+    Pre-condition:
+    Any required file path or storage helper should be available.
+
+    Post-condition:
+    Current in-memory data is written out and the number of saved records or relationships is returned when applicable.
+    ----------------
+    */
     private void saveData() {
         try {
             int savedUsers = userStorage.save();
@@ -653,6 +1016,18 @@ public class MainMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Handles the exit action for this class.
+
+    Pre-condition:
+    Any required state for the action should already be available.
+
+    Post-condition:
+    The requested action is processed and any resulting value is returned.
+    ----------------
+    */
     private boolean handleExit() {
         if (dirty && confirm("Save data before exiting?")) {
             saveData();
@@ -661,6 +1036,18 @@ public class MainMenu {
         return true;
     }
 
+    /*
+    ----------------
+    Description:
+    Displays information needed for the print user profile step.
+
+    Pre-condition:
+    Any data required for display should already be available.
+
+    Post-condition:
+    Formatted output is written to the console and no project data is changed unless noted elsewhere.
+    ----------------
+    */
     private void printUserProfile(User user) {
         List<String> followerIds = socialGraph.getFollowers(user.getId());
         List<String> followingIds = socialGraph.getFollowing(user.getId());
@@ -688,6 +1075,18 @@ public class MainMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Displays information needed for the print posts step.
+
+    Pre-condition:
+    Any data required for display should already be available.
+
+    Post-condition:
+    Formatted output is written to the console and no project data is changed unless noted elsewhere.
+    ----------------
+    */
     private void printPosts(String title, List<Post> posts) {
         if (posts.isEmpty()) {
             System.out.println(title + ": none");
@@ -709,12 +1108,36 @@ public class MainMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Performs the synchronize graph users operation for this main menu.
+
+    Pre-condition:
+    None.
+
+    Post-condition:
+    The operation is completed and any related object state is updated if the method logic requires it.
+    ----------------
+    */
     private void synchronizeGraphUsers() {
         for (User user : userStorage.getAllUsers()) {
             followManager.registerUser(user.getId());
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Clears the data currently stored in this main menu.
+
+    Pre-condition:
+    None.
+
+    Post-condition:
+    The relevant in-memory collections are emptied.
+    ----------------
+    */
     private void clearAllData() {
         userStorage.clear();
         postStorage.clear();
@@ -724,6 +1147,18 @@ public class MainMenu {
         dirty = false;
     }
 
+    /*
+    ----------------
+    Description:
+    Creates the requested sample user using the rules of this main menu.
+
+    Pre-condition:
+    The required input values should be provided in a valid form.
+
+    Post-condition:
+    A new sample user is created when validation succeeds, and the created value or operation result is returned.
+    ----------------
+    */
     private User createSampleUser(String username, String name, String bio) {
         UserManager.UserOperationResult result =
                 userManager.createUser(username, name, bio, SAMPLE_DEMO_PASSWORD);
@@ -734,6 +1169,18 @@ public class MainMenu {
         return result.getUser();
     }
 
+    /*
+    ----------------
+    Description:
+    Creates the requested follow using the rules of this main menu.
+
+    Pre-condition:
+    The required input values should be provided in a valid form.
+
+    Post-condition:
+    A new follow is created when validation succeeds, and the created value or operation result is returned.
+    ----------------
+    */
     private void createFollow(Map<String, User> usersByUsername, String followerUsername, String followeeUsername) {
         User follower = usersByUsername.get(followerUsername);
         User followee = usersByUsername.get(followeeUsername);
@@ -747,6 +1194,18 @@ public class MainMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Creates the requested sample post using the rules of this main menu.
+
+    Pre-condition:
+    The required input values should be provided in a valid form.
+
+    Post-condition:
+    A new sample post is created when validation succeeds, and the created value or operation result is returned.
+    ----------------
+    */
     private Post createSamplePost(Map<String, User> usersByUsername, String authorUsername, String content) {
         User author = usersByUsername.get(authorUsername);
         if (author == null) {
@@ -760,6 +1219,18 @@ public class MainMenu {
         return result.getPost();
     }
 
+    /*
+    ----------------
+    Description:
+    Performs the like sample post operation for this main menu.
+
+    Pre-condition:
+    The provided arguments should be suitable for this operation.
+
+    Post-condition:
+    The operation is completed and any related object state is updated if the method logic requires it.
+    ----------------
+    */
     private void likeSamplePost(Post post, Map<String, User> usersByUsername, String username) {
         User user = usersByUsername.get(username);
         if (post == null || user == null) {
@@ -772,6 +1243,18 @@ public class MainMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Adds the requested sample comment to the data managed by this main menu.
+
+    Pre-condition:
+    Any required IDs or objects passed to the method should be valid.
+
+    Post-condition:
+    The requested sample comment is stored or linked when the operation succeeds, and the result of the operation is returned.
+    ----------------
+    */
     private void addSampleComment(Post post, Map<String, User> usersByUsername, String username, String content) {
         User user = usersByUsername.get(username);
         if (post == null || user == null) {
@@ -784,10 +1267,34 @@ public class MainMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Checks whether this operation satisfies the condition described by has any data.
+
+    Pre-condition:
+    None.
+
+    Post-condition:
+    Returns true when the condition is satisfied; otherwise returns false.
+    ----------------
+    */
     private boolean hasAnyData() {
         return userStorage.size() > 0 || postStorage.size() > 0 || socialGraph.getUserCount() > 0;
     }
 
+    /*
+    ----------------
+    Description:
+    Validates that the required value or condition is present before continuing.
+
+    Pre-condition:
+    The required input should be supplied for validation.
+
+    Post-condition:
+    Returns the validated value or throws an exception when the requirement is not met.
+    ----------------
+    */
     private User requireLoggedInUser() {
         if (sessionManager.hasCurrentUser()) {
             return sessionManager.getCurrentUser();
@@ -797,6 +1304,18 @@ public class MainMenu {
         return null;
     }
 
+    /*
+    ----------------
+    Description:
+    Performs the find user operation for this main menu.
+
+    Pre-condition:
+    The provided search values should be meaningful for the requested lookup.
+
+    Post-condition:
+    The matching result is returned when found; otherwise an empty result, null, or a failure result is returned.
+    ----------------
+    */
     private User findUser(String query) {
         if (InputValidator.isBlank(query)) {
             return null;
@@ -811,6 +1330,18 @@ public class MainMenu {
         return idResult.isSuccess() ? idResult.getUser() : null;
     }
 
+    /*
+    ----------------
+    Description:
+    Sorts data according to the ed users rule used by this class.
+
+    Pre-condition:
+    The provided collection should be available for sorting.
+
+    Post-condition:
+    Returns sorted results without changing the intended meaning of the stored data.
+    ----------------
+    */
     private List<User> sortedUsers() {
         List<User> users = new ArrayList<>(userManager.getAllUsers());
         users.sort(Comparator.comparing(User::getUsername, String.CASE_INSENSITIVE_ORDER)
@@ -818,10 +1349,34 @@ public class MainMenu {
         return users;
     }
 
+    /*
+    ----------------
+    Description:
+    Formats data into a display-friendly string for this main menu.
+
+    Pre-condition:
+    The provided values should be available for formatting.
+
+    Post-condition:
+    Returns a string representation of the supplied data.
+    ----------------
+    */
     private String formatUserSummary(User user) {
         return user.getName() + " (@" + user.getUsername() + ", " + user.getId() + ")";
     }
 
+    /*
+    ----------------
+    Description:
+    Formats data into a display-friendly string for this main menu.
+
+    Pre-condition:
+    The provided values should be available for formatting.
+
+    Post-condition:
+    Returns a string representation of the supplied data.
+    ----------------
+    */
     private String formatUserById(String userId) {
         User user = userStorage.getUserById(userId);
         if (user == null) {
@@ -830,6 +1385,18 @@ public class MainMenu {
         return user.getName() + " (@" + user.getUsername() + ")";
     }
 
+    /*
+    ----------------
+    Description:
+    Formats data into a display-friendly string for this main menu.
+
+    Pre-condition:
+    The provided values should be available for formatting.
+
+    Post-condition:
+    Returns a string representation of the supplied data.
+    ----------------
+    */
     private String formatUserListSuffix(List<String> userIds) {
         if (userIds.isEmpty()) {
             return "";
@@ -842,6 +1409,18 @@ public class MainMenu {
         return " -> " + String.join(", ", names);
     }
 
+    /*
+    ----------------
+    Description:
+    Reads input needed for the read menu choice step.
+
+    Pre-condition:
+    The scanner or console input source should be available.
+
+    Post-condition:
+    A value is read, normalized if needed, and returned to the caller.
+    ----------------
+    */
     private int readMenuChoice() {
         while (true) {
             String rawChoice = readLine("Choose option: ");
@@ -853,6 +1432,18 @@ public class MainMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Performs the confirm operation for this main menu.
+
+    Pre-condition:
+    The provided arguments should be suitable for this operation.
+
+    Post-condition:
+    Returns the result produced by the operation. The object state is updated only if the method logic requires it.
+    ----------------
+    */
     private boolean confirm(String prompt) {
         while (true) {
             String answer = readLine(prompt + " (y/n): ");
@@ -866,6 +1457,18 @@ public class MainMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Reads input needed for the read required line step.
+
+    Pre-condition:
+    The scanner or console input source should be available.
+
+    Post-condition:
+    A value is read, normalized if needed, and returned to the caller.
+    ----------------
+    */
     private String readRequiredLine(String prompt) {
         while (true) {
             String value = readLine(prompt);
@@ -876,6 +1479,18 @@ public class MainMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Reads input needed for the read password step.
+
+    Pre-condition:
+    The scanner or console input source should be available.
+
+    Post-condition:
+    A value is read, normalized if needed, and returned to the caller.
+    ----------------
+    */
     private String readPassword(String prompt) {
         if (!useConsoleForPasswords) {
             return readRequiredLine(prompt);
@@ -898,6 +1513,18 @@ public class MainMenu {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Reads input needed for the read line step.
+
+    Pre-condition:
+    The scanner or console input source should be available.
+
+    Post-condition:
+    A value is read, normalized if needed, and returned to the caller.
+    ----------------
+    */
     private String readLine(String prompt) {
         System.out.print(prompt);
         if (!scanner.hasNextLine()) {

@@ -14,15 +14,54 @@ import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+/*
+----------------
+Class Description:
+Represents the in-memory index that maps hashtags to post IDs.
+
+Main Responsibility:
+Its main responsibility is to extract hashtags from post content and keep lookup data up to date.
+
+Important Data Members:
+Important data members include the postsByHashtag map and the regular expression used to find hashtags.
+
+Project Role:
+It fits into the overall project by supporting hashtag search and trending analysis.
+----------------
+*/
 public class HashtagIndex {
     private static final Pattern HASHTAG_PATTERN = Pattern.compile("(?<![A-Za-z0-9_])#([A-Za-z0-9_]+)");
 
     private final Map<String, List<String>> postsByHashtag;
 
+    /*
+    ----------------
+    Description:
+    Creates a new HashtagIndex object and initializes the data it needs to work.
+
+    Pre-condition:
+    None.
+
+    Post-condition:
+    A new HashtagIndex instance is created with its internal fields initialized.
+    ----------------
+    */
     public HashtagIndex() {
         this.postsByHashtag = new HashMap<>();
     }
 
+    /*
+    ----------------
+    Description:
+    Extracts the values needed by this hashtag index from the provided content.
+
+    Pre-condition:
+    The input content should be available for scanning.
+
+    Post-condition:
+    Returns the extracted values without changing stored project data.
+    ----------------
+    */
     public List<String> extractHashtags(String content) {
         if (content == null || content.trim().isEmpty()) {
             return Collections.emptyList();
@@ -36,6 +75,18 @@ public class HashtagIndex {
         return new ArrayList<>(hashtags);
     }
 
+    /*
+    ----------------
+    Description:
+    Indexes the provided data inside this hashtag index.
+
+    Pre-condition:
+    The provided object should be valid for indexing.
+
+    Post-condition:
+    Internal lookup structures are updated so the indexed data can be found later.
+    ----------------
+    */
     public void indexPost(Post post) {
         if (post == null) {
             return;
@@ -50,6 +101,18 @@ public class HashtagIndex {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Removes the requested post from the data managed by this hashtag index.
+
+    Pre-condition:
+    The item to remove should already be present if a removal result is expected.
+
+    Post-condition:
+    The matching post is removed when found, and the removed value or operation result is returned.
+    ----------------
+    */
     public void removePost(Post post) {
         if (post == null) {
             return;
@@ -66,6 +129,18 @@ public class HashtagIndex {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Returns the post ids for hashtag used by this hashtag index.
+
+    Pre-condition:
+    None.
+
+    Post-condition:
+    The requested post ids for hashtag is returned and the object state is not changed.
+    ----------------
+    */
     public List<String> getPostIdsForHashtag(String hashtag) {
         String normalized = normalizeHashtag(hashtag);
         if (normalized == null) {
@@ -79,6 +154,18 @@ public class HashtagIndex {
         return new ArrayList<>(postIds);
     }
 
+    /*
+    ----------------
+    Description:
+    Performs the snapshot operation for this hashtag index.
+
+    Pre-condition:
+    None.
+
+    Post-condition:
+    Returns the result produced by the operation. The object state is updated only if the method logic requires it.
+    ----------------
+    */
     public Map<String, List<String>> snapshot() {
         Map<String, List<String>> snapshot = new TreeMap<>();
         for (Map.Entry<String, List<String>> entry : postsByHashtag.entrySet()) {
@@ -87,10 +174,34 @@ public class HashtagIndex {
         return snapshot;
     }
 
+    /*
+    ----------------
+    Description:
+    Clears the data currently stored in this hashtag index.
+
+    Pre-condition:
+    None.
+
+    Post-condition:
+    The relevant in-memory collections are emptied.
+    ----------------
+    */
     public void clear() {
         postsByHashtag.clear();
     }
 
+    /*
+    ----------------
+    Description:
+    Replaces the current data in this hashtag index with the provided data.
+
+    Pre-condition:
+    The provided replacement data should be in a usable form.
+
+    Post-condition:
+    Existing data is cleared and then repopulated from the supplied source.
+    ----------------
+    */
     public void replaceWith(Map<String, List<String>> hashtagMap) {
         clear();
         if (hashtagMap == null) {
@@ -113,6 +224,18 @@ public class HashtagIndex {
         }
     }
 
+    /*
+    ----------------
+    Description:
+    Normalizes the provided hashtag value into the format expected by the project.
+
+    Pre-condition:
+    None.
+
+    Post-condition:
+    Returns a cleaned version of the hashtag value, or null/empty output when the input is not usable.
+    ----------------
+    */
     public static String normalizeHashtag(String hashtag) {
         if (hashtag == null) {
             return null;

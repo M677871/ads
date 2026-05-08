@@ -10,7 +10,34 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.Set;
 
+/*
+----------------
+Class Description:
+Represents the file access helper for follow relationships.
+
+Main Responsibility:
+Its main responsibility is to read and write graph edges between users using the follows text file.
+
+Important Data Members:
+This class does not keep long-term state beyond the file-processing logic it applies.
+
+Project Role:
+It fits into the overall project as the persistence helper used by the graph storage layer.
+----------------
+*/
 public class GraphFileHandler {
+    /*
+    ----------------
+    Description:
+    Loads data needed by this graph file handler from its configured source.
+
+    Pre-condition:
+    Any required file path or storage helper should be available.
+
+    Post-condition:
+    Data is read into memory and the number of loaded records or relationships is returned when applicable.
+    ----------------
+    */
     public int loadFromFile(Path filePath, SocialGraph graph) throws IOException {
         if (filePath == null) {
             throw new IllegalArgumentException("filePath cannot be null");
@@ -59,6 +86,18 @@ public class GraphFileHandler {
         return loadedEdges;
     }
 
+    /*
+    ----------------
+    Description:
+    Saves the current data managed by this graph file handler to its configured destination.
+
+    Pre-condition:
+    Any required file path or storage helper should be available.
+
+    Post-condition:
+    Current in-memory data is written out and the number of saved records or relationships is returned when applicable.
+    ----------------
+    */
     public int saveToFile(Path filePath, SocialGraph graph) throws IOException {
         if (filePath == null) {
             throw new IllegalArgumentException("filePath cannot be null");
@@ -89,6 +128,18 @@ public class GraphFileHandler {
         return savedEdges;
     }
 
+    /*
+    ----------------
+    Description:
+    Performs the split relationship line operation for this graph file handler.
+
+    Pre-condition:
+    The provided arguments should be suitable for this operation.
+
+    Post-condition:
+    Returns the result produced by the operation. The object state is updated only if the method logic requires it.
+    ----------------
+    */
     private String[] splitRelationshipLine(String line) {
         if (line.contains(",")) {
             return line.split("\\s*,\\s*");
