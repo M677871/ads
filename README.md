@@ -17,25 +17,33 @@ The application entry point is `src/app/ConnectHubApp.java`.
 - Find the shortest connection between two users using BFS.
 - Save and load data from `.txt` files.
 
-## Compile And Run
+## Getting Started
 
-Open a terminal in the `ConnectHub` folder:
+### 1. Clone the Repository
 
+Clone the project to your local machine and navigate into the main project folder:
+
+```bash
+git clone https://github.com/M677871/ads.git
+cd ads/ConnectHub
+```
+
+### 2. Compile and Run
+
+ Requirement: JDK installed with `javac` and `java` available on `PATH`.
+
+**On Windows (PowerShell):**
 ```powershell
 $files = Get-ChildItem .\src -Recurse -Filter *.java | ForEach-Object { $_.FullName }
 javac -d .\out $files
 java -cp .\out app.ConnectHubApp
 ```
 
-From the parent folder `c:\dev\connecthub`, use:
-
-```powershell
-$files = Get-ChildItem .\ConnectHub\src -Recurse -Filter *.java | ForEach-Object { $_.FullName }
-javac -d .\ConnectHub\out $files
-java -cp .\ConnectHub\out app.ConnectHubApp
+**On Mac/Linux (Bash):**
+```bash
+javac -d out $(find src -name "*.java")
+java -cp out app.ConnectHubApp
 ```
-
-Requirement: JDK installed with `javac` and `java` available on `PATH`.
 
 ## Demo Login
 
